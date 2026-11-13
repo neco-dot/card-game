@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d1712">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="卖鹅拳">
+<title>卖 · 鹅 · 拳 —— 双人对决</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23a83a2c'/><text x='16' y='24' font-size='21' text-anchor='middle' fill='%23f6e4c8' font-family='serif'>鹅</text></svg>">
+<style>
+:root{
+  --felt1:#2b221a;
+  --felt2:#181310;
+  --panel:#372b20;
+  --panel-2:#43342a;
+  --line:#54422f;
+  --paper:#e8d7b4;
+  --paper-2:#dcc79e;
+  --paper-3:#cbb387;
+  --ink:#211a13;
+  --ink-soft:#57452f;
+  --red:#a83a2c;
+  --red-deep:#76231a;
+  --jade:#7c9a83;
+  --muted:#a2917a;
+  --shadow:0 2px 0 rgba(0,0,0,.4), 0 10px 22px rgba(0,0,0,.3);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:
+    radial-gradient(120% 70% at 50% 0%, #342820 0%, var(--felt1) 42%, var(--felt2) 100%);
+  color:var(--paper);
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-text-size-adjust:100%;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(rgba(255,236,204,.055) 1px, transparent 1px);
+  background-size:6px 6px;
+  opacity:.7;
+}
+
+.app{
+  position:relative;z-index:1;
+  width:100%;max-width:900px;margin:0 auto;
+  min-height:100vh;min-height:100dvh;
+  display:flex;flex-direction:column;
+  padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  gap:12px;
+}
+
+/* ===== 顶栏 ===== */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{
+  display:flex;align-items:center;gap:8px;
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:17px;font-weight:700;letter-spacing:.14em;color:#eadcc0;
+}
+.brand .seal{
+  width:26px;height:26px;border-radius:5px;
+  display:grid;place-items:center;
+  background:var(--red);color:#f8e6c9;
+  font-size:15px;font-weight:700;letter-spacing:0;
+  box-shadow:inset 0 0 0 1.5px rgba(255,240,220,.45);
+}
+.tools{display:flex;align-items:center;gap:8px}
+.seg{display:flex;background:#2a2119;border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{
+  border:0;background:transparent;color:var(--muted);
+  font-size:12px;padding:6px 12px;border-radius:999px;cursor:pointer;
+  font-family:inherit;transition:background .15s,color .15s;
+}
+.seg button.on{background:var(--paper);color:var(--ink);font-weight:600}
+.ghost{
+  border:1px solid var(--line);background:transparent;color:var(--muted);
+  font-size:12px;padding:7px 12px;border-radius:999px;cursor:pointer;font-family:inherit;
+}
+.ghost:hover{color:var(--paper);border-color:#7a634a}
+
+/* ===== 席位 ===== */
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seat{
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line);border-radius:10px;
+  padding:9px 11px 10px;
+  box-shadow:inset 0 1px 0 rgba(255,230,195,.07);
+  position:relative;overflow:hidden;
+}
+.seat.active{border-color:#9c7b52;box-shadow:inset 0 0 0 1px rgba(232,215,180,.28),0 0 0 3px rgba(168,58,44,.12)}
+.seat-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.seat-name{font-size:14px;font-weight:700;letter-spacing:.1em;color:#f0e2c6}
+.seat-name span{font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--muted);margin-left:6px}
+.sell-row{display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap}
+.coin{
+  width:9px;height:9px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#e9d3a8,#b9985f);
+  box-shadow:0 0 0 1px rgba(60,40,20,.5);
+}
+.coin.empty{background:transparent;box-shadow:inset 0 0 0 1px #6a563f}
+.sell-num{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:13px;color:#f0e2c6;margin-left:2px;
+}
+.sell-label{font-size:10px;color:var(--muted);letter-spacing:.12em;margin-left:auto}
+.life-seal{
+  width:23px;height:23px;border-radius:4px;display:grid;place-items:center;flex:none;
+  background:var(--red);color:#f8e6c9;
+  font-family:"Songti SC","STSong","SimSun",serif;font-size:13px;font-weight:700;line-height:1;
+  box-shadow:inset 0 0 0 1.2px rgba(255,235,210,.45),0 1px 2px rgba(0,0,0,.35);
+}
+.last{margin-top:6px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.last b{color:#e2cfa9;font-weight:600}
+
+/* ===== 对决台 ===== */
+.stage{
+  flex:1 1 auto;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;
+  padding:6px 0;
+}
+.slots{display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,30px)}
+.slot{
+  width:clamp(104px,26vw,138px);
+  aspect-ratio:3/4;
+  border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+.slot.empty{
+  border:1px dashed #6c583f;
+  background:rgba(255,236,204,.03);
+}
+.slot.empty::after{
+  content:"?";font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:26px;color:#6c583f;
+}
+.vs{
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:13px;letter-spacing:.2em;color:#7a634a;
+  writing-mode:vertical-rl;
+}
+.verdict{
+  min-height:20px;text-align:center;font-size:13px;line-height:1.6;
+  color:#dcc9a2;max-width:min(560px,92vw);
+}
+.verdict strong{color:#f2c9a0;font-weight:600}
+.verdict .warn{color:#e8876f}
+
+/* ===== 牌面 ===== */
+.card{
+  position:relative;
+  width:100%;
+  background:linear-gradient(178deg,#efe0c3 0%,var(--paper) 42%,var(--paper-2) 100%);
+  color:var(--ink);
+  border-radius:9px;
+  border:1px solid #bfa87e;
+  box-shadow:var(--shadow);
+  padding:10px 10px 9px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  text-align:left;
+  font-family:inherit;
+  overflow:hidden;
+}
+.card::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:repeating-linear-gradient(92deg,rgba(90,70,40,.05) 0 1px,transparent 1px 3px);
+  opacity:.5;
+}
+.card .name{
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-weight:700;font-size:clamp(20px,5.4vw,26px);
+  line-height:1.05;letter-spacing:.06em;color:var(--ink);
+  padding-right:30px;
+}
+.card .tag{
+  margin-top:4px;font-size:11px;letter-spacing:.04em;color:var(--ink-soft);opacity:.9;
+}
+.card .desc{
+  margin-top:auto;padding-top:8px;font-size:10px;line-height:1.45;color:#6a563a;
+}
+.card .cost{
+  position:absolute;top:8px;right:8px;
+  min-width:25px;height:25px;border-radius:50%;
+  display:grid;place-items:center;
+  background:var(--red);color:#f8e6c9;
+  font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  box-shadow:inset 0 0 0 1.5px rgba(255,235,210,.4);
+}
+.card.free .cost{background:transparent;color:#5c7a63;box-shadow:inset 0 0 0 1.5px #8aa78f}
+.card.doom{background:linear-gradient(178deg,#f2dfd4,#e6c7b6 60%,#dcb6a2);border-color:#b18976}
+.card.doom .name{color:var(--red-deep);font-size:clamp(15px,4vw,20px);letter-spacing:.02em}
+.card.doom .cost{background:var(--red-deep)}
+
+/* 手牌 */
+.card{appearance:none;font-family:inherit;text-align:left;cursor:pointer}
+.card .name,.card .tag,.card .desc{display:block}
+.slot > .card{height:100%}
+.card.small .name{font-size:clamp(14px,3.4vw,18px);padding-right:24px}
+.card.small .tag{font-size:9.5px}
+.card.small .desc{font-size:9px;display:none}
+.handwrap{display:flex;flex-direction:column;gap:8px}
+.handhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.handhead .title{font-size:13px;color:#e8d7b4;letter-spacing:.06em}
+.handhead .hint{font-size:10px;color:#8d7b64}
+.hand{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:8px;
+}
+.hand .card{
+  cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,filter .12s ease;
+  aspect-ratio:5/4;
+}
+.hand .card:hover{transform:translateY(-3px)}
+.hand .card:active{transform:translateY(0)}
+.hand .card.off{
+  filter:grayscale(.55) brightness(.86);
+  cursor:not-allowed;
+}
+.hand .card.off::before{
+  content:"卖不够";
+  position:absolute;left:0;right:0;bottom:0;
+  padding:3px 0;text-align:center;
+  font-size:9px;letter-spacing:.06em;
+  background:rgba(33,26,19,.72);color:#e0cba8;
+}
+.hand.dim{opacity:.42;pointer-events:none}
+
+/* 选定戳 */
+.stamp{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%) rotate(-12deg);
+  border:3px solid var(--red);color:var(--red);
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-weight:700;font-size:16px;letter-spacing:.16em;
+  padding:3px 8px;border-radius:4px;
+  opacity:.88;pointer-events:none;
+  background:rgba(255,240,220,.15);
+}
+.card.small .stamp{font-size:13px;border-width:2px}
+
+/* 牌背 */
+.back{
+  width:100%;height:100%;border-radius:9px;
+  background:
+    repeating-linear-gradient(45deg,#7a2a1f 0 6px,#72251b 6px 12px);
+  border:1px solid #5f1c14;
+  box-shadow:var(--shadow);
+  display:grid;place-items:center;
+}
+.back i{
+  width:34px;height:34px;border-radius:50%;
+  border:1.5px solid rgba(246,228,200,.5);
+  display:grid;place-items:center;
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-style:normal;color:rgba(246,228,200,.8);font-size:15px;
+}
+
+/* 底部操作 */
+.nextbar{display:flex;justify-content:center;min-height:0}
+.primary{
+  border:0;border-radius:9px;
+  background:linear-gradient(180deg,#c04a38,#9c3225);
+  color:#fbebd2;font-family:inherit;font-weight:700;font-size:14px;
+  letter-spacing:.08em;padding:11px 26px;cursor:pointer;
+  box-shadow:0 3px 0 #6f2317,0 8px 18px rgba(0,0,0,.28);
+}
+.primary:active{transform:translateY(2px);box-shadow:0 1px 0 #6f2317}
+.primary.ghostbtn{
+  background:transparent;color:#dfcbae;border:1px solid #6c583f;box-shadow:none;
+  font-weight:500;
+}
+.primary.ghostbtn:active{transform:none}
+
+/* ===== 覆盖层 ===== */
+.veil{
+  position:fixed;inset:0;z-index:20;
+  display:none;align-items:center;justify-content:center;
+  padding:20px;
+  background:rgba(16,12,9,.92);
+  backdrop-filter:blur(0);
+}
+.veil.show{display:flex}
+.panel{
+  width:min(520px,100%);max-height:86vh;overflow:auto;
+  background:linear-gradient(178deg,#ecdcbe,#dcc79f);
+  color:var(--ink);border-radius:12px;
+  padding:22px 22px 20px;
+  box-shadow:0 26px 60px rgba(0,0,0,.5), inset 0 0 0 1px #b9a179;
+  position:relative;
+}
+.panel::before{
+  content:"";position:absolute;inset:8px;border:1px solid rgba(120,90,50,.35);border-radius:8px;pointer-events:none;
+}
+.panel h2{
+  margin:0 0 6px;font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:22px;letter-spacing:.08em;color:#2b2118;
+}
+.panel .sub{margin:0 0 16px;font-size:12px;color:#6a563a;line-height:1.6}
+.panel .close{
+  position:absolute;top:14px;right:14px;
+  border:0;background:transparent;font-size:20px;line-height:1;color:#7a6349;cursor:pointer;padding:4px;
+}
+
+/* 交接页 */
+.handoff{text-align:center;width:min(460px,100%)}
+.handoff .bigseal{
+  width:64px;height:64px;margin:0 auto 16px;border-radius:8px;
+  display:grid;place-items:center;
+  background:var(--red);color:#f8e6c9;
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:30px;font-weight:700;
+  box-shadow:0 0 0 3px rgba(168,58,44,.18), inset 0 0 0 2px rgba(255,235,210,.45);
+}
+.handoff h2{
+  margin:0 0 10px;font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:24px;letter-spacing:.1em;color:#f0e2c6;
+}
+.handoff p{margin:0 0 22px;font-size:13px;line-height:1.7;color:#b6a286}
+.handoff .who{color:#e8d7b4;font-weight:700}
+
+/* 结算 */
+.result{
+  text-align:center;width:min(460px,100%);
+}
+.result .verdict-big{
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:clamp(30px,9vw,44px);font-weight:700;letter-spacing:.12em;
+  color:#f2d9b4;margin:6px 0 4px;
+}
+.result .reason{font-size:13px;color:#c3ad8d;line-height:1.7;margin:0 0 8px}
+.result .score{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12px;color:#a2917a;letter-spacing:.06em;margin:0 0 22px;
+}
+.result .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* 规则 */
+.rules-grid{display:grid;gap:8px;margin:0 0 14px}
+.rule-item{display:flex;gap:10px;align-items:baseline;font-size:12.5px;line-height:1.55;color:#40331f}
+.rule-item b{font-family:"Songti SC","STSong","SimSun",serif;font-size:15px;color:#2b2118;min-width:64px}
+.rule-item .c{font-family:ui-monospace,monospace;font-size:11px;color:#8a7150;min-width:38px}
+.panel h3{
+  margin:18px 0 8px;font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:14px;letter-spacing:.1em;color:#8a6a44;
+  border-top:1px solid rgba(120,90,50,.28);padding-top:12px;
+}
+.panel ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.75;color:#4a3a26}
+.panel .note{
+  margin-top:14px;padding:10px 12px;border-left:3px solid var(--red);
+  background:rgba(168,58,44,.07);
+  font-size:12px;line-height:1.7;color:#5e4530;
+}
+
+@media (max-width:560px){
+  .app{padding-left:12px;padding-right:12px;gap:10px}
+  .brand{font-size:15px;letter-spacing:.08em}
+  .hand{grid-template-columns:repeat(4,1fr);gap:6px}
+  .hand .card{padding:8px 7px 7px;aspect-ratio:4/5}
+  .hand .card .desc{display:none}
+  .hand .card .tag{font-size:9.5px}
+  .hand .card .name{font-size:clamp(17px,4.6vw,20px)}
+  .card .cost{min-width:21px;height:21px;font-size:10px;top:6px;right:6px}
+  .seat{padding:8px 9px}
+  .seat-name{font-size:13px}
+  .slot{aspect-ratio:3/4}
+}
+@media (max-height:620px){
+  .stage{padding:0}
+  .hand .card .desc{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand"><span class="seal">鹅</span>卖 · 鹅 · 拳</div>
+    <div class="tools">
+      <div class="seg" id="modeSeg">
+        <button data-mode="hotseat" class="on">两人</button>
+        <button data-mode="ai">打 AI</button>
+      </div>
+      <button class="ghost" id="rulesBtn">规则</button>
+    </div>
+  </div>
+
+  <div class="seats">
+    <div class="seat" id="seatA"></div>
+    <div class="seat" id="seatB"></div>
+  </div>
+
+  <div class="stage">
+    <div class="slots">
+      <div class="slot empty" id="slotA"></div>
+      <div class="vs">对 决</div>
+      <div class="slot empty" id="slotB"></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+
+  <div class="nextbar" id="nextbar"></div>
+
+  <div class="handwrap">
+    <div class="handhead">
+      <span class="title" id="handTitle">A 出牌</span>
+      <span class="hint" id="handHint">卖不够的牌会变灰</span>
+    </div>
+    <div class="hand" id="hand"></div>
+  </div>
+
+</div>
+
+<!-- 交接 -->
+<div class="veil" id="handoffVeil">
+  <div class="handoff">
+    <div class="bigseal">交</div>
+    <h2>把设备交给 B</h2>
+    <p><span class="who">A</span> 已经出牌并扣下，屏幕上没有牌面。<br>请 B 拿稳设备，确认 A 看不到屏幕后再继续。</p>
+    <button class="primary" id="handoffBtn">我是 B，开始出牌</button>
+  </div>
+</div>
+
+<!-- 结算 -->
+<div class="veil" id="endVeil">
+  <div class="result" id="endPanel"></div>
+</div>
+
+<!-- 规则 -->
+<div class="veil" id="rulesVeil">
+  <div class="panel">
+    <button class="close" id="rulesClose">×</button>
+    <h2>规则</h2>
+    <p class="sub">每回合双方同时暗选一张牌，同时揭牌、同时结算。花费从「卖」里扣，被攻击牌命中就出局。</p>
+
+    <div class="rules-grid">
+      <div class="rule-item"><b>卖</b><span class="c">0 卖</span><span>资源 +1。你面前那张「卖」就是你的命，被打中即出局。</span></div>
+      <div class="rule-item"><b>防</b><span class="c">0 卖</span><span>挡下这一手的「拳」和「鹅」，挡不住双拳。</span></div>
+      <div class="rule-item"><b>鹅</b><span class="c">1 卖</span><span>攻击对方的「卖」。</span></div>
+      <div class="rule-item"><b>拳</b><span class="c">2 卖</span><span>攻击对方的「卖」，并打掉对方这一手打出的「鹅」。</span></div>
+      <div class="rule-item"><b>双拳</b><span class="c">2 卖</span><span>攻击对方的「卖」，并打掉对方这一手打出的「拳」。</span></div>
+      <div class="rule-item"><b>双防</b><span class="c">2 卖</span><span>只挡对方的「双拳」，挡不住鹅和拳。</span></div>
+      <div class="rule-item"><b>世界末日</b><span class="c">4 卖</span><span>当场获胜，没有任何牌能挡。</span></div>
+    </div>
+
+    <h3>结算顺序</h3>
+    <ul>
+      <li>先看有没有「世界末日」：有人打出就立刻结束；双方同时打出算同归于尽。</li>
+      <li>「卖」先给自己 +1 资源。</li>
+      <li>拳打中鹅、双拳打中拳：同样直接判对方出局。</li>
+      <li>防御：防挡住拳和鹅；双防挡住双拳；一张防挡不住双拳。</li>
+      <li>没被挡、也没被反杀的攻击牌，打中对方任何一张牌（「卖」「鹅」「拳」「防」都算）就判对方出局。</li>
+      <li>两边同时命中，算同归于尽。</li>
+    </ul>
+
+    <h3>资源与胜负</h3>
+    <ul>
+      <li>「卖」是出手的费用，花光不算输，只是暂时出不起牌；「卖」和「防」是 0 费，永远出得起。</li>
+      <li>输只有一种：被攻击牌命中。开局 0 个卖，先打「卖」攒钱。</li>
+      <li>「世界末日」要攒到 4 个卖才打得出来。</li>
+    </ul>
+
+    <div class="note">
+      按你的口径落地：攻击牌命中任何一张牌（含「卖」）就判对方出局，拳打中鹅、双拳打中拳同样算；只有挡住（防挡拳与鹅、双防挡双拳）或反杀（拳杀鹅、双拳杀拳）才不输。资源花光不算输，开局 0 个卖，先靠「卖」攒钱。还有对不上的地方，说一声。
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CARDS = [
+    { id: 'mai',   name: '卖',       cost: 0, tag: '资源 +1',    desc: '你那张命牌就是卖' },
+    { id: 'fang',  name: '防',       cost: 0, tag: '挡 拳 / 鹅',  desc: '挡不住双拳' },
+    { id: 'e',     name: '鹅',       cost: 1, tag: '打中即出局', desc: '攻击对方的卖' },
+    { id: 'quan',  name: '拳',       cost: 2, tag: '打中即出局', desc: '打中鹅也算赢' },
+    { id: 'squan', name: '双拳',     cost: 2, tag: '打中即出局', desc: '打中拳也算赢' },
+    { id: 'sfang', name: '双防',     cost: 2, tag: '挡 双拳',    desc: '只挡双拳' },
+    { id: 'mori',  name: '世界末日', cost: 4, tag: '当场获胜',   desc: '没牌能挡' }
+  ];
+
+  var MAP = {};
+  CARDS.forEach(function (c) { MAP[c.id] = c; });
+
+  var G = {
+    mode: 'hotseat',
+    phase: 'chooseA',
+    round: 1,
+    a: { sell: 0, pick: null, last: null },
+    b: { sell: 0, pick: null, last: null },
+    verdict: '',
+    reason: '',
+    winner: null
+  };
+
+  var seatAEl = document.getElementById('seatA');
+  var seatBEl = document.getElementById('seatB');
+  var slotAEl = document.getElementById('slotA');
+  var slotBEl = document.getElementById('slotB');
+  var verdictEl = document.getElementById('verdict');
+  var handEl = document.getElementById('hand');
+  var handTitleEl = document.getElementById('handTitle');
+  var handHintEl = document.getElementById('handHint');
+  var nextbarEl = document.getElementById('nextbar');
+  var handoffVeil = document.getElementById('handoffVeil');
+  var endVeil = document.getElementById('endVeil');
+  var endPanel = document.getElementById('endPanel');
+  var rulesVeil = document.getElementById('rulesVeil');
+
+  /* ---------- 牌面 ---------- */
+  function cardHTML(c, opts) {
+    opts = opts || {};
+    var tag = opts.display ? 'div' : 'button';
+    var cls = ['card'];
+    if (c.id === 'mori') cls.push('doom');
+    if (c.cost === 0) cls.push('free');
+    if (opts.small) cls.push('small');
+    if (opts.off) cls.push('off');
+    var attrs = opts.display ? '' : ' type="button" data-id="' + c.id + '"';
+    return '<' + tag + ' class="' + cls.join(' ') + '"' + attrs + '>' +
+      '<span class="cost">' + c.cost + '</span>' +
+      '<span class="name">' + c.name + '</span>' +
+      '<span class="tag">' + c.tag + '</span>' +
+      '<span class="desc">' + c.desc + '</span>' +
+      '</' + tag + '>';
+  }
+
+  function backHTML(label) {
+    return '<div class="back"><i>' + label + '</i></div>';
+  }
+
+  /* ---------- 渲染 ---------- */
+  function nameOf(key) { return key === 'a' ? 'A' : 'B'; }
+
+  function roleOf(key) {
+    if (G.mode === 'ai') return key === 'a' ? '你' : '电脑';
+    return key === 'a' ? '主位' : '客位';
+  }
+
+  function seatHTML(key) {
+    var p = G[key];
+    var acting = (G.phase === 'chooseA' && key === 'a') || (G.phase === 'chooseB' && key === 'b');
+    var slots = Math.max(5, Math.min(10, p.sell));
+    var dots = '';
+    for (var i = 0; i < slots; i++) {
+      dots += '<i class="coin' + (i < p.sell ? '' : ' empty') + '"></i>';
+    }
+    return '<div class="seat-head"><span class="seat-name">' + nameOf(key) +
+      '<span>' + roleOf(key) + '</span></span><span class="life-seal" title="被命中就出局">卖</span></div>' +
+      '<div class="sell-row">' + dots + '<b class="sell-num">' + p.sell + '</b><span class="sell-label">资源</span></div>' +
+      '<div class="last">上一手：<b>' + (p.last ? MAP[p.last].name : '—') + '</b></div>';
+  }
+
+  function paintSeat(key, el) {
+    el.innerHTML = seatHTML(key);
+    var acting = (G.phase === 'chooseA' && key === 'a') || (G.phase === 'chooseB' && key === 'b');
+    el.className = 'seat' + (acting ? ' active' : '');
+  }
+
+  function paintSlot(key, el) {
+    var p = G[key];
+    var revealed = G.phase === 'reveal' || G.phase === 'end';
+    if (p.pick && revealed) {
+      el.className = 'slot';
+      el.innerHTML = cardHTML(MAP[p.pick], { display: true, small: true });
+    } else if (p.pick) {
+      el.className = 'slot';
+      el.innerHTML = backHTML(nameOf(key));
+    } else {
+      el.className = 'slot empty';
+      el.innerHTML = '';
+    }
+  }
+
+  function promptText() {
+    if (G.phase === 'chooseA') {
+      return G.mode === 'ai' ? '轮到你出牌：扣一张，电脑同时出。' : 'A 出牌：选一张扣下，别让 B 看到。';
+    }
+    if (G.phase === 'chooseB') return 'B 出牌：选一张扣下，别让 A 看到。';
+    if (G.phase === 'handoff') return '把设备交给 B。';
+    return '';
+  }
+
+  function handHTML() {
+    var actor = G.phase === 'chooseA' ? 'a' : (G.phase === 'chooseB' ? 'b' : null);
+    var p = actor ? G[actor] : null;
+    return CARDS.map(function (c) {
+      var off = p ? (p.sell < c.cost) : false;
+      return cardHTML(c, { off: off });
+    }).join('');
+  }
+
+  function render() {
+    paintSeat('a', seatAEl);
+    paintSeat('b', seatBEl);
+    paintSlot('a', slotAEl);
+    paintSlot('b', slotBEl);
+
+    if (G.phase === 'reveal') {
+      verdictEl.innerHTML = G.verdict;
+    } else if (G.phase === 'end') {
+      verdictEl.innerHTML = G.reason;
+    } else {
+      verdictEl.innerHTML = promptText();
+    }
+
+    var actor = G.phase === 'chooseA' ? 'a' : (G.phase === 'chooseB' ? 'b' : null);
+    handEl.innerHTML = handHTML();
+    handEl.className = 'hand' + (actor ? '' : ' dim');
+
+    if (actor) {
+      handTitleEl.textContent = nameOf(actor) + ' 出牌';
+      handHintEl.textContent = '先攒卖；攻击牌打中就出局';
+    } else {
+      handTitleEl.textContent = G.phase === 'reveal' ? '揭牌结算' : (G.phase === 'end' ? '本局结束' : '等待出牌');
+      handHintEl.textContent = '';
+    }
+
+    nextbarEl.innerHTML = G.phase === 'reveal'
+      ? '<button class="primary" id="nextBtn">下一回合</button>'
+      : '';
+
+    var nextBtn = document.getElementById('nextBtn');
+    if (nextBtn) nextBtn.addEventListener('click', nextRound);
+  }
+
+  /* ---------- 出牌 ---------- */
+  function onPick(id) {
+    var actor = G.phase === 'chooseA' ? 'a' : (G.phase === 'chooseB' ? 'b' : null);
+    if (!actor) return;
+    var c = MAP[id];
+    var p = G[actor];
+    if (!c || p.sell < c.cost) return;
+
+    p.pick = id;
+
+    if (actor === 'a') {
+      if (G.mode === 'ai') {
+        G.b.pick = aiPick();
+        resolve();
+      } else {
+        G.phase = 'handoff';
+        render();
+        handoffVeil.classList.add('show');
+      }
+    } else {
+      resolve();
+    }
+  }
+
+  /* ---------- 结算 ---------- */
+  function resolve() {
+    var a = G.a, b = G.b;
+    var ca = MAP[a.pick], cb = MAP[b.pick];
+    if (!ca || !cb) return;
+
+    a.sell -= ca.cost;
+    b.sell -= cb.cost;
+
+    if (ca.id === 'mori' || cb.id === 'mori') {
+      if (ca.id === 'mori' && cb.id === 'mori') {
+        finish(null, '双方同时打出「世界末日」，同归于尽。');
+        return;
+      }
+      var w = ca.id === 'mori' ? 'a' : 'b';
+      finish(w, nameOf(w) + ' 打出「世界末日」，当场获胜。');
+      return;
+    }
+
+    var ev = [];
+
+    if (ca.id === 'mai') { a.sell += 1; ev.push('A 打出「卖」，资源 +1'); }
+    if (cb.id === 'mai') { b.sell += 1; ev.push('B 打出「卖」，资源 +1'); }
+
+    var aAtk = ca.id === 'e' || ca.id === 'quan' || ca.id === 'squan';
+    var bAtk = cb.id === 'e' || cb.id === 'quan' || cb.id === 'squan';
+
+    if (ca.id === 'quan' && cb.id === 'e') { bAtk = false; ev.push('A 的拳打中了 B 的鹅'); }
+    if (cb.id === 'quan' && ca.id === 'e') { aAtk = false; ev.push('B 的拳打中了 A 的鹅'); }
+    if (ca.id === 'squan' && cb.id === 'quan') { bAtk = false; ev.push('A 的双拳打中了 B 的拳'); }
+    if (cb.id === 'squan' && ca.id === 'quan') { aAtk = false; ev.push('B 的双拳打中了 A 的拳'); }
+
+    if (cb.id === 'fang' && (ca.id === 'e' || ca.id === 'quan')) {
+      aAtk = false; ev.push('B 的防挡下了 A 的' + ca.name);
+    }
+    if (ca.id === 'fang' && (cb.id === 'e' || cb.id === 'quan')) {
+      bAtk = false; ev.push('A 的防挡下了 B 的' + cb.name);
+    }
+    if (cb.id === 'sfang' && ca.id === 'squan') { aAtk = false; ev.push('B 的双防挡下了 A 的双拳'); }
+    if (ca.id === 'sfang' && cb.id === 'squan') { bAtk = false; ev.push('A 的双防挡下了 B 的双拳'); }
+
+    if (a.sell < 0) a.sell = 0;
+    if (b.sell < 0) b.sell = 0;
+    G.a.last = a.pick;
+    G.b.last = b.pick;
+
+    if (aAtk && bAtk) {
+      finish(null, '两边同时命中，同归于尽。', ev);
+      return;
+    }
+    if (aAtk) {
+      finish('a', 'A 的「' + ca.name + '」命中，B 出局。', ev);
+      return;
+    }
+    if (bAtk) {
+      finish('b', 'B 的「' + cb.name + '」命中，A 出局。', ev);
+      return;
+    }
+
+    G.phase = 'reveal';
+    G.verdict = (ev.length ? ev.join('；') + '。' : '这一手谁也没碰到谁。') +
+      '　A 剩 ' + a.sell + ' 卖，B 剩 ' + b.sell + ' 卖。';
+    render();
+  }
+
+  /* ---------- 回合 / 结束 ---------- */
+  function nextRound() {
+    G.round += 1;
+    G.a.pick = null;
+    G.b.pick = null;
+    G.verdict = '';
+    G.phase = 'chooseA';
+    render();
+  }
+
+  function finish(winner, reason, ev) {
+    G.winner = winner;
+    G.reason = reason;
+    G.phase = 'end';
+    if (ev && ev.length) G.reason += '（' + ev.join('；') + '）';
+    render();
+    showEnd();
+  }
+
+  function showEnd() {
+    var title;
+    if (!G.winner) title = '同归于尽';
+    else if (G.mode === 'ai') title = G.winner === 'a' ? '你赢了' : '电脑赢了';
+    else title = nameOf(G.winner) + ' 获胜';
+
+    endPanel.innerHTML =
+      '<div class="verdict-big">' + title + '</div>' +
+      '<p class="reason">' + G.reason + '</p>' +
+      '<p class="score">第 ' + G.round + ' 回合 · A 资源 ' + G.a.sell + ' / B 资源 ' + G.b.sell + '</p>' +
+      '<div class="actions">' +
+      '<button class="primary" id="againBtn">再来一局</button>' +
+      '<button class="primary ghostbtn" id="peekBtn">看这一局</button>' +
+      '</div>';
+
+    document.getElementById('againBtn').addEventListener('click', function () {
+      endVeil.classList.remove('show');
+      newGame();
+    });
+    document.getElementById('peekBtn').addEventListener('click', function () {
+      endVeil.classList.remove('show');
+    });
+    endVeil.classList.add('show');
+  }
+
+  function newGame() {
+    G.round = 1;
+    G.a = { sell: 0, pick: null, last: null };
+    G.b = { sell: 0, pick: null, last: null };
+    G.verdict = '';
+    G.reason = '';
+    G.winner = null;
+    G.phase = 'chooseA';
+    handoffVeil.classList.remove('show');
+    render();
+  }
+
+  /* ---------- 电脑 ---------- */
+  function aiPick() {
+    var me = G.b, foe = G.a;
+    var ids = CARDS.filter(function (c) { return me.sell >= c.cost; })
+      .map(function (c) { return c.id; });
+    function has(id) { return ids.indexOf(id) >= 0; }
+
+    if (has('mori') && Math.random() < 0.75) return 'mori';
+    if (me.sell <= 0) return 'mai';
+    if (foe.last === 'squan' && has('sfang')) return 'sfang';
+    if (foe.last === 'quan' && has('squan') && Math.random() < 0.7) return 'squan';
+    if (foe.last === 'e' && has('quan') && Math.random() < 0.6) return 'quan';
+    if ((foe.last === 'e' || foe.last === 'quan') && has('fang') && Math.random() < 0.55) return 'fang';
+    if (foe.sell <= 1 && has('e') && Math.random() < 0.6) return 'e';
+    if (me.sell <= 1 && Math.random() < 0.5) return 'mai';
+
+    var weight = { mai: 0.26, e: 0.2, fang: 0.26, quan: 0.08, squan: 0.12, sfang: 0.08 };
+    var total = 0;
+    ids.forEach(function (id) { total += (weight[id] || 0); });
+    if (total <= 0) return ids[0];
+    var t = Math.random() * total;
+    for (var i = 0; i < ids.length; i++) {
+      t -= (weight[ids[i]] || 0);
+      if (t <= 0) return ids[i];
+    }
+    return ids[0];
+  }
+
+  /* ---------- 绑定 ---------- */
+  handEl.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-id]') : null;
+    if (!el) return;
+    onPick(el.getAttribute('data-id'));
+  });
+
+  document.getElementById('handoffBtn').addEventListener('click', function () {
+    handoffVeil.classList.remove('show');
+    G.phase = 'chooseB';
+    render();
+  });
+
+  document.getElementById('modeSeg').addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('[data-mode]') : null;
+    if (!btn) return;
+    var mode = btn.getAttribute('data-mode');
+    if (mode === G.mode && G.round === 1 && G.phase === 'chooseA') return;
+    G.mode = mode;
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-mode') === mode);
+    });
+    endVeil.classList.remove('show');
+    newGame();
+  });
+
+  document.getElementById('rulesBtn').addEventListener('click', function () {
+    rulesVeil.classList.add('show');
+  });
+  document.getElementById('rulesClose').addEventListener('click', function () {
+    rulesVeil.classList.remove('show');
+  });
+  rulesVeil.addEventListener('click', function (e) {
+    if (e.target === rulesVeil) rulesVeil.classList.remove('show');
+  });
+
+  render();
+
+})();
+</script>
+</body>
+</html>
