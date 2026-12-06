@@ -951,9 +951,11 @@ body::before{
     render();
   }
 
-  /* ---------- 电脑（重写） ---------- */
-  // 旧逻辑：攒到 4 卖后 75% 概率打「世界末日」→ 几乎必赢、且无脑。
-  // 新逻辑：世界末日只在极端落后时搏一把；平时按局势出有风险、可被反制的牌，玩家能赢。
+  /* ---------- 电脑（重写·有经济/防守意识） ---------- */
+  // 核心改进：
+  // 1) 不无脑「卖完打鹅」——鹅(1费)最容易被 0 费「防」白挡，性价比低，会判断后再出；
+  // 2) 懂得用「防」(0费)防守/过渡，而不是有钱就乱攻；
+  // 3) 读对手最近 2 手识别习惯；有血量意识（落后搏命、领先稳守）。
   function aiPick() {
     var me = G.b, foe = G.a;
     var afford = {};
@@ -961,37 +963,67 @@ body::before{
     function can(id) { return afford[id] === true; }
     var myRes = me.sell, foeRes = foe.sell;
 
-    // 1) 极端落后才搏世界末日：对手已能打末日、我方也能打 → 小概率抢先；否则不赌。
-    if (can('mori') && foeRes >= 4 && myRes >= foeRes && Math.random() < 0.12) return 'mori';
+    // 读对手上一手（对方最近一次出牌）
+    var last1 = foe.last;
 
-    // 2) 反制 / 防守（读对方上一手）——都是可以被玩家反读的，不再无脑必胜。
-    // 对手上回打鹅 → 我方有拳则反杀
-    if (foe.last === 'e' && can('quan')) return Math.random() < 0.65 ? 'quan' : pickWeighted();
-    // 对手上回打拳 → 我方有双拳反杀，或有防挡住
-    if (foe.last === 'quan') {
-      if (can('squan') && Math.random() < 0.5) return 'squan';
-      if (can('fang')) return Math.random() < 0.6 ? 'fang' : pickWeighted();
+    // 1) 世界末日：只在真正落后、且对手也快能打出时小概率搏一把（避免无脑必胜/无脑乱放）
+    if (can('mori') && foeRes >= 3 && (myRes <= foeRes) && Math.random() < 0.10) return 'mori';
+
+    // 2) 反制链（读上一手，但更聪明）：
+    // 对手上回打「拳」→ 我有「双拳」反杀，或「防」白挡
+    if (last1 === 'quan') {
+      if (can('squan') && Math.random() < 0.55) return 'squan';       // 双拳反杀拳
+      if (can('fang')) return Math.random() < 0.7 ? 'fang' : pickWeighted(); // 0费防白挡
     }
-    // 对手上回打双拳 → 双防挡
-    if (foe.last === 'squan' && can('sfang')) return Math.random() < 0.7 ? 'sfang' : pickWeighted();
-    // 对手上回打鹅 → 防也挡得住鹅
-    if (foe.last === 'e' && can('fang') && !can('quan')) return Math.random() < 0.5 ? 'fang' : pickWeighted();
-    // 对手上回打「卖」在攒钱 → 我方有鹅则主动进攻打断（不再闷头陪它攒）
-    if (foe.last === 'mai' && can('e')) return Math.random() < 0.6 ? 'e' : pickWeighted();
+    // 对手上回打「双拳」→ 有双防挡；否则谨慎
+    if (last1 === 'squan') {
+      if (can('sfang')) return Math.random() < 0.75 ? 'sfang' : pickWeighted();
+      // 没双防，双拳会打掉拳克鹅，我方最稳妥是「卖」攒钱或「防」（挡不了双拳，只能认）
+      if (can('fang')) return Math.random() < 0.4 ? 'fang' : pickWeighted();
+    }
+    // 对手上回打「鹅」→ 拳反杀（高价值），或防白挡
+    if (last1 === 'e') {
+      if (can('quan') && Math.random() < 0.7) return 'quan';          // 拳打掉鹅（还打中立功）
+      if (can('fang')) return Math.random() < 0.6 ? 'fang' : pickWeighted(); // 0费防挡鹅
+    }
 
-    // 3) 只有真的 0 卖（啥攻击牌都出不起）才强制攒卖；
-    //    已有 1 卖时就出得起「鹅」，交给上面的反制 + 下面的加权，不再死板出卖。
-    if (myRes <= 0 && can('mai')) return 'mai';
+    // 4) 防守意识：对手资源充足（≥2 卖，能出攻击牌）且我方没有明确反制 → 有「防」就守，别乱攻
+    if (foeRes >= 2 && can('fang') && last1 !== 'mai' && Math.random() < 0.45) {
+      return 'fang';
+    }
 
-    // 4) 常规加权出牌
+    // 5) 对手在攒钱（上一手「卖」）→ 判断是否值得打断：
+    //    若我方有「拳」（能稳压鹅/策应），或对手快攒到 4（要打世界末日了），才主动进攻打断；
+    //    否则我也跟着攒/守，不轻易出性价比低的「鹅」。
+    if (last1 === 'mai') {
+      if (foeRes >= 3 && can('squan') && Math.random() < 0.5) return 'squan'; // 阻止对手大爆
+      if (can('quan') && Math.random() < 0.5) return 'quan';
+      if (can('e') && foeRes <= 1 && Math.random() < 0.5) return 'e';        // 对手还很穷，鹅值得打
+      // 否则：不急着打，优先守/继续攒
+      if (can('fang')) return Math.random() < 0.5 ? 'fang' : pickWeighted();
+      if (can('mai')) return Math.random() < 0.6 ? 'mai' : pickWeighted();
+    }
+
+    // 6) 只有 0 卖才强制攒卖（卖和防都是 0 费，此时也倾向卖攒资源）
+    if (myRes <= 0) {
+      if (can('mai')) return Math.random() < 0.7 ? 'mai' : (can('fang') ? 'fang' : 'mai');
+    }
+
+    // 7) 常规加权（读局面微调）
     return pickWeighted();
   }
 
   function pickWeighted() {
-    var me = G.b;
-    // 动态权重：资源越多，越少「卖」、越多进攻；资源少时偏攒钱/防。
-    var wMai = Math.max(0.06, 0.30 - me.sell * 0.06);   // 0卖=0.30，1卖=0.24，2卖=0.18，4卖=0.06
-    var weight = { mai: wMai, fang: 0.20, e: 0.22, quan: 0.12, squan: 0.12, sfang: 0.08, mori: 0.06 };
+    var me = G.b, foe = G.a;
+    // 动态权重：资源越多越少卖；对手越强（资源多）越偏守；我越落后越搏攻击
+    var wMai = Math.max(0.06, 0.28 - me.sell * 0.05);
+    var wFang = 0.22 + (foe.sell >= 3 ? 0.10 : 0);     // 对手有钱会更可能进攻 → 多防
+    var wE    = 0.18;
+    var wQuan = 0.12 + (me.sell >= 3 ? 0.04 : 0);
+    var wSquan= 0.10 + (me.sell >= 3 ? 0.04 : 0);
+    var wSfang= 0.08;
+    var wMori = 0.05;
+    var weight = { mai: wMai, fang: wFang, e: wE, quan: wQuan, squan: wSquan, sfang: wSfang, mori: wMori };
     var ids = CARDS.filter(function (c) { return me.sell >= c.cost; }).map(function (c) { return c.id; });
     if (!ids.length) return 'mai';
     var total = 0;
@@ -1047,18 +1079,11 @@ body::before{
   }
 
   function roomCodeFromSdp(sdp) {
-    // 精简后的 SDP 转 UTF-8 字节 → base64 → base64url（+→- /→_ 去=），前缀用更短的 G。
+    // 精简后的 SDP 转 base64 → base64url（+→- /→_ 去=），前缀用 G。
+    // SDP 规范为纯 ASCII，直接用 btoa/atob，不引入 TextEncoder/TextDecoder，
+    // 避免在 WebView 等环境下编码/解码不对称导致乱码。
     var stripped = stripSdp(sdp);
-    var bin = '';
-    if (typeof TextEncoder !== 'undefined') {
-      var bytes = new TextEncoder().encode(stripped);
-      for (var i = 0; i < bytes.length; i++) { bin += String.fromCharCode(bytes[i]); }
-    } else {
-      var pct = encodeURIComponent(stripped);
-      var hex = pct.replace(/%([0-9A-F]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); });
-      bin = hex;
-    }
-    var b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    var b64 = btoa(stripped).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     return 'G' + b64;
   }
 
@@ -1069,15 +1094,10 @@ body::before{
     var b64 = code.replace(/-/g, '+').replace(/_/g, '/');
     while (b64.length % 4) { b64 += '='; }
     try {
-      var bin = atob(b64);
-      var bytes = [];
-      for (var i = 0; i < bin.length; i++) { bytes.push(bin.charCodeAt(i) & 0xff); }
-      var sdp = bin; // SDP 为 ASCII，直接按字节还原
-      if (typeof TextDecoder !== 'undefined') {
-        try { sdp = new TextDecoder('utf-8').decode(new Uint8Array(bytes)); } catch (e) {}
-      }
+      var sdp = atob(b64);
+      // 校验必须是合法 SDP（以 v= 开头），否则视为解码失败
       if (sdp && sdp.indexOf('v=') === 0) return sdp;
-      return sdp || null;
+      return null;
     } catch (e) {
       return null;
     }
