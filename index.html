@@ -494,8 +494,8 @@ body::before{
       <div class="rule-item"><b>防</b><span class="c">0 卖</span><span>挡下这一手的「拳」和「鹅」，挡不住双拳。</span></div>
       <div class="rule-item"><b>鹅</b><span class="c">1 卖</span><span>攻击对方的「卖」。</span></div>
       <div class="rule-item"><b>拳</b><span class="c">2 卖</span><span>攻击对方的「卖」，并打掉对方这一手打出的「鹅」。</span></div>
-      <div class="rule-item"><b>双拳</b><span class="c">2 卖</span><span>攻击对方的「卖」，并打掉对方这一手打出的「拳」。</span></div>
-      <div class="rule-item"><b>双防</b><span class="c">2 卖</span><span>只挡对方的「双拳」，挡不住鹅和拳。</span></div>
+      <div class="rule-item"><b>双拳</b><span class="c">2 卖</span><span>攻击对方的「卖」，并打掉对方这一手打出的「拳」和「鹅」。</span></div>
+      <div class="rule-item"><b>双防</b><span class="c">2 卖</span><span>挡下「双拳」「拳」和「鹅」，上位防御。</span></div>
       <div class="rule-item"><b>世界末日</b><span class="c">4 卖</span><span>当场获胜，没有任何牌能挡。</span></div>
     </div>
 
@@ -503,8 +503,8 @@ body::before{
     <ul>
       <li>先看有没有「世界末日」：有人打出就立刻结束；双方同时打出算同归于尽。</li>
       <li>「卖」先给自己 +1 资源。</li>
-      <li>拳打掉鹅、双拳打掉拳：反杀，被反杀一方的攻击立即作废，且不能再靠「防」反挡。</li>
-      <li>防御：防挡住拳和鹅；双防挡住双拳；一张防挡不住双拳。</li>
+      <li>拳打掉鹅、双拳打掉拳和鹅：反杀，被反杀一方的攻击立即作废，且不能再靠「防」反挡。</li>
+      <li>防御：防挡住拳和鹅；双防挡住双拳、拳和鹅（上位防御挡下位及同级）；一张防挡不住双拳。</li>
       <li>没被挡、也没被反杀的攻击牌，打中对方任何一张牌（「卖」「鹅」「拳」「防」都算）就判对方出局。</li>
       <li>两边同时命中，算同归于尽。</li>
     </ul>
@@ -531,8 +531,8 @@ body::before{
     { id: 'fang',  name: '防',       cost: 0, tag: '挡 拳 / 鹅',  desc: '挡不住双拳' },
     { id: 'e',     name: '鹅',       cost: 1, tag: '打中即出局', desc: '攻击对方的卖' },
     { id: 'quan',  name: '拳',       cost: 2, tag: '打中即出局', desc: '打中鹅也算赢' },
-    { id: 'squan', name: '双拳',     cost: 2, tag: '打中即出局', desc: '打中拳也算赢' },
-    { id: 'sfang', name: '双防',     cost: 2, tag: '挡 双拳',    desc: '只挡双拳' },
+    { id: 'squan', name: '双拳',     cost: 2, tag: '打中即出局', desc: '打中拳和鹅也算赢' },
+    { id: 'sfang', name: '双防',     cost: 2, tag: '挡 双拳/拳/鹅', desc: '上位防御' },
     { id: 'mori',  name: '世界末日', cost: 4, tag: '当场获胜',   desc: '没牌能挡' }
   ];
 
@@ -787,8 +787,9 @@ body::before{
   }
 
   /* ---------- 结算 ---------- */
-  // 攻击牌：e / quan / squan；防御牌：fang（挡 e、quan）、sfang（挡 squan）。
-  // 反杀规则：quan 打掉 e，squan 打掉 quan。被反杀的一方：其攻击作废，且不能再用「防」反挡。
+  // 等级链：双拳 > 拳 > 鹅
+  // 上位攻击打掉下位攻击（反杀）；上位防御挡住下位及同级攻击。
+  // 攻击牌：e / quan / squan；防御牌：fang 挡 e、quan；sfang 挡 e、quan、squan。
   function resolve() {
     var a = G.a, b = G.b;
     var ca = MAP[a.pick], cb = MAP[b.pick];
@@ -819,18 +820,21 @@ body::before{
     var bAtk = cb.id === 'e' || cb.id === 'quan' || cb.id === 'squan';
     var aOut = false, bOut = false;
 
-    // 第一步：反杀判定。quan 杀 e，squan 杀 quan。
-    // 被克制方这一手当作「被打掉作废」：其攻击失效，其后也不能再靠「防/双防」挡对方。
+    // 第一步：反杀判定。上位攻击打掉下位攻击。
+    // quas 打掉 e；squan 打掉 quan；squan 打掉 e（双拳是最高位，鹅是最低位）。
+    // 被反杀的一方这一手当作「被打掉作废」：其攻击失效，也不能再靠「防/双防」挡对方。
     var aCountered = false, bCountered = false;
     if (cb.id === 'quan' && ca.id === 'e') { aCountered = true; ev.push('B 的拳打掉 A 的鹅'); }
     if (ca.id === 'quan' && cb.id === 'e') { bCountered = true; ev.push('A 的拳打掉 B 的鹅'); }
     if (cb.id === 'squan' && ca.id === 'quan') { aCountered = true; ev.push('B 的双拳打掉 A 的拳'); }
     if (ca.id === 'squan' && cb.id === 'quan') { bCountered = true; ev.push('A 的双拳打掉 B 的拳'); }
+    if (cb.id === 'squan' && ca.id === 'e') { aCountered = true; ev.push('B 的双拳打掉 A 的鹅'); }
+    if (ca.id === 'squan' && cb.id === 'e') { bCountered = true; ev.push('A 的双拳打掉 B 的鹅'); }
 
-    // 第二步：防御判定。被反杀的一方无法再阻挡。
+    // 第二步：防御判定。上位防御挡住下位及同级攻击。
     function blocks(atkId, defId) {
       if ((atkId === 'e' || atkId === 'quan') && defId === 'fang') return true;
-      if (atkId === 'squan' && defId === 'sfang') return true;
+      if (defId === 'sfang' && (atkId === 'e' || atkId === 'quan' || atkId === 'squan')) return true;
       return false;
     }
     var aBlocked = false, bBlocked = false;
