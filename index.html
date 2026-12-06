@@ -341,8 +341,9 @@ body::before{
 .roompanel{width:min(520px,100%)}
 .roompanel .codefield{
   width:100%;text-align:center;font-family:ui-monospace,monospace;
-  font-size:26px;letter-spacing:.3em;padding:10px 8px;margin:8px 0 14px;
+  font-size:15px;letter-spacing:.06em;padding:10px 8px;margin:8px 0 14px;
   background:#f6ead2;border:1px solid #b9a179;border-radius:8px;color:#2b2118;
+  word-break:break-all;overflow-wrap:anywhere;
 }
 .roompanel .btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 .roompanel .note2{margin-top:12px;font-size:11px;line-height:1.6;color:#6a563a}
@@ -465,14 +466,15 @@ body::before{
       <button class="primary" id="roomCreateBtn">创建房间（我是 A）</button>
       <button class="primary" id="roomJoinBtn">加入房间（我是 B）</button>
       <button class="primary" id="roomExchangeBtn">交换信令</button>
-      <button class="primary ghostbtn" id="roomCopyBtn">复制信令码</button>
+      <button class="primary ghostbtn" id="roomCopyBtn">复制口令</button>
+      <button class="primary ghostbtn" id="roomShareBtn">分享口令</button>
     </div>
     <div class="note2" id="roomNote">
       联机步骤（点对点 WebRTC 直连，无需服务器）：<br>
-      ① 房主点「创建房间」拿到【邀请码】发给朋友；<br>
-      ② 朋友点「加入房间」粘贴邀请码，得到【回执码】发回给房主；<br>
-      ③ 房主把回执码贴到输入框，点「交换信令」，双方即自动连接。<br>
-      提示：浏览器需支持 WebRTC；同一局域网或可直连的网络成功率更高。
+      ① 房主点「创建房间」拿到【邀请码】，点「复制口令」或「分享口令」发给朋友（别手动抄，会抄错/抄漏）；<br>
+      ② 朋友点「加入房间」把邀请码完整贴入，得到【回执码】，同样复制/分享回给房主；<br>
+      ③ 房主把回执码完整贴入输入框，点「交换信令」，双方即自动连接。<br>
+      提示：口令较长，务必用「复制/分享」整段发送，不要手动抄写；浏览器需支持 WebRTC；同一局域网或可直连的网络成功率更高。
     </div>
   </div>
 </div>
@@ -1015,33 +1017,69 @@ body::before{
                myId: null, seq: 0, remoteHand: null, awaitingPick: false, resolved: false };
   }
 
-  function roomCodeFromSdp(sdp) {
-    // 将 SDP 压缩成简短房间码（base64url）。SDP 较长，这里做 URL 安全的压缩。
-    try {
-      var b = encodeURIComponent(sdp);
-      // 用 UTF-8 → 无损压缩不可用（无库），退化为 base64url
-      var bytes = [];
-      for (var i = 0; i < sdp.length; i++) { bytes.push(sdp.charCodeAt(i) & 0xff); }
-      var bin = '';
-      for (var j = 0; j < bytes.length; j++) { bin += String.fromCharCode(bytes[j]); }
-      var b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      return 'R' + b64;
-    } catch (e) {
-      return 'R' + encodeURIComponent(sdp);
+  // 精简 SDP：仅保留 host 候选 + 最多一个 srflx 候选，去掉 tcp/relay 候选与重复候选。
+  // 只动 ICE 候选，其它行原样保留，确保建立连接必需的行（m=/c=/a=setup/a=mid/a=ice-ufrag/a=ice-pwd/a=fingerprint/a=sctp-port 等）不丢失。
+  function stripSdp(sdp) {
+    if (!sdp) return sdp;
+    var lines = sdp.split('\r\n');
+    if (lines.length < 2) lines = sdp.split('\n');
+    var out = [];
+    var keptSrflx = false;
+    var i, ln;
+    for (i = 0; i < lines.length; i++) {
+      ln = lines[i];
+      var trimmed = ln.replace(/^\s+|\s+$/g, '');
+      if (trimmed.indexOf('a=candidate:') === 0) {
+        var host = trimmed.indexOf(' typ host ') >= 0;
+        var srflx = trimmed.indexOf(' typ srflx ') >= 0;
+        if (host) {
+          out.push(ln);                       // 保留所有 host 候选（局域网直连关键）
+        } else if (!keptSrflx && srflx) {
+          keptSrflx = true;
+          out.push(ln);                       // 最多保留一个 srflx（NAT 打洞）
+        }
+        // 其余（tcp/relay/prflx/重复 srflx）全部丢弃
+      } else {
+        out.push(ln);
+      }
     }
+    return out.join('\r\n');
+  }
+
+  function roomCodeFromSdp(sdp) {
+    // 精简后的 SDP 转 UTF-8 字节 → base64 → base64url（+→- /→_ 去=），前缀用更短的 G。
+    var stripped = stripSdp(sdp);
+    var bin = '';
+    if (typeof TextEncoder !== 'undefined') {
+      var bytes = new TextEncoder().encode(stripped);
+      for (var i = 0; i < bytes.length; i++) { bin += String.fromCharCode(bytes[i]); }
+    } else {
+      var pct = encodeURIComponent(stripped);
+      var hex = pct.replace(/%([0-9A-F]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); });
+      bin = hex;
+    }
+    var b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return 'G' + b64;
   }
 
   function sdpFromRoomCode(code) {
-    code = String(code || '').replace(/^R/, '');
+    // 容错：忽略前缀 R/G 与大小写，去掉所有空白字符（换行/空格/制表符），再解码。
+    code = String(code == null ? '' : code).replace(/^\s+|\s+$/g, '').replace(/^\w/, '').replace(/\s+/g, '');
+    if (!code) return null;
+    var b64 = code.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) { b64 += '='; }
     try {
-      var b64 = code.replace(/-/g, '+').replace(/_/g, '/');
-      while (b64.length % 4) b64 += '=';
       var bin = atob(b64);
-      var sdp = '';
-      for (var i = 0; i < bin.length; i++) { sdp += String.fromCharCode(bin.charCodeAt(i)); }
+      var bytes = [];
+      for (var i = 0; i < bin.length; i++) { bytes.push(bin.charCodeAt(i) & 0xff); }
+      var sdp = bin; // SDP 为 ASCII，直接按字节还原
+      if (typeof TextDecoder !== 'undefined') {
+        try { sdp = new TextDecoder('utf-8').decode(new Uint8Array(bytes)); } catch (e) {}
+      }
+      if (sdp && sdp.indexOf('v=') === 0) return sdp;
       return sdp || null;
     } catch (e) {
-      try { return decodeURIComponent(code) || null; } catch (e2) { return null; }
+      return null;
     }
   }
 
@@ -1108,7 +1146,7 @@ body::before{
   function roomJoinByCode(code) {
     if (!RTCC) { roomStatus.textContent = '当前浏览器不支持 WebRTC，无法联机。'; return; }
     var sdp = sdpFromRoomCode(code);
-    if (!sdp) { roomStatus.textContent = '房间码无效，请核对后重试。'; return; }
+    if (!sdp) { roomStatus.textContent = '口令码解析失败，可能是粘贴不完整，请重新复制完整后再贴。'; return; }
     roomResetLocal();
     roomIsHost = false;
     G.room.active = true;
@@ -1141,7 +1179,12 @@ body::before{
   // 房主把对方回传的 answer 贴进来（本机为 offerer 时）；或加入者贴回对方 offer（兜底）
   function roomApplyPeerSdp(code) {
     var sdp = sdpFromRoomCode(code);
-    if (!sdp || !roomPC) { roomStatus.textContent = '对方信令无效。'; return; }
+    if (!sdp || !roomPC) {
+      roomStatus.textContent = !roomPC
+        ? '尚未创建或加入房间，请先创建/加入。'
+        : '口令码解析失败，可能是粘贴不完整，请重新复制完整后再贴。';
+      return;
+    }
     var desc = roomIsHost ? { type: 'answer', sdp: sdp } : { type: 'offer', sdp: sdp };
     roomPC.setRemoteDescription(desc).then(function () {
       roomStatus.textContent = '信令已交换，等待连接建立……';
@@ -1271,19 +1314,53 @@ body::before{
 
   document.getElementById('roomCopyBtn').addEventListener('click', function () {
     var code = roomCodeInput.value.trim();
-    if (!code) { roomStatus.textContent = '还没有可复制的信令码。'; return; }
+    if (!code) { roomStatus.textContent = '还没有可复制的口令码，请先创建或加入房间。'; return; }
+    // 优先用 clipboard API；失败再 fallback 到 select + execCommand('copy')
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(code).then(function () {
-        roomStatus.textContent = '信令码已复制。';
+        roomStatus.textContent = '口令码已复制到剪贴板，可粘贴给对方。';
       }).catch(function () {
-        roomCodeInput.select();
-        roomStatus.textContent = '复制失败，请长按全选复制。';
+        fallbackCopy(code);
       });
     } else {
-      roomCodeInput.select();
-      roomStatus.textContent = '请长按全选复制。';
+      fallbackCopy(code);
     }
   });
+
+  function fallbackCopy(code) {
+    roomCodeInput.value = code;
+    roomCodeInput.focus();
+    roomCodeInput.select();
+    try { roomCodeInput.setSelectionRange(0, roomCodeInput.value.length); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    roomStatus.textContent = ok
+      ? '口令码已复制到剪贴板。'
+      : '自动复制失败，请长按输入框手动全选复制。';
+  }
+
+  var roomShareBtn = document.getElementById('roomShareBtn');
+
+  // 一键分享：用系统原生的 navigator.share；不支持则隐藏分享按钮
+  if (roomShareBtn) {
+    if (navigator.share) {
+      roomShareBtn.style.display = '';
+      roomShareBtn.addEventListener('click', function () {
+        var code = roomCodeInput.value.trim();
+        if (!code) { roomStatus.textContent = '还没有可分享的口令码，请先创建或加入房间。'; return; }
+        var text = '来一起玩「卖鹅拳」联机对战！我的口令码是：' + code +
+          '（发给对方后，对方在「联机房间」里点「加入房间」粘贴此码即可。）';
+        navigator.share({ text: text }).then(function () {
+          roomStatus.textContent = '已唤起系统分享面板。';
+        }).catch(function (err) {
+          if (err && err.name === 'AbortError') { roomStatus.textContent = '已取消分享。'; }
+          else { roomStatus.textContent = '分享失败，请改用「复制口令」手动发送。'; }
+        });
+      });
+    } else {
+      roomShareBtn.style.display = 'none';
+    }
+  }
 
   document.getElementById('roomClose').addEventListener('click', function () {
     roomVeil.classList.remove('show');
