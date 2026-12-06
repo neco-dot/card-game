@@ -1,461 +1,1309 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#0f1420">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d1712">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="卖·鹅·拳">
-<title>卖 · 鹅 · 拳 —— 双人对决</title>
+<meta name="apple-mobile-web-app-title" content="卖鹅拳">
+<title>卖 · 鹅 · 拳 —— 双人对决 · 联机版</title>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23a83a2c'/><text x='16' y='24' font-size='21' text-anchor='middle' fill='%23f6e4c8' font-family='serif'>鹅</text></svg>">
 <style>
-  :root {
-    --bg: #0f1420;
-    --panel: #1a2233;
-    --panel-2: #222c42;
-    --text: #e6ecf5;
-    --muted: #8b98b0;
-    --accent: #4f8cff;
-    --accent-2: #7c5cff;
-    --good: #37c978;
-    --bad: #ff5c6c;
-    --warn: #ffb454;
-    --border: #2c3750;
-    --radius: 14px;
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; }
-  body {
-    margin: 0;
-    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
-    background: radial-gradient(1200px 700px at 20% -10%, #1c2a44 0%, var(--bg) 55%);
-    color: var(--text);
-    min-height: 100vh;
-    padding: 24px 16px 40px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: .5px; text-align: center; }
-  .subtitle { color: var(--muted); margin: 0 0 20px; font-size: 14px; text-align: center; }
-  .app { width: 100%; max-width: 720px; }
+:root{
+  --felt1:#2b221a;
+  --felt2:#181310;
+  --panel:#372b20;
+  --panel-2:#43342a;
+  --line:#54422f;
+  --paper:#e8d7b4;
+  --paper-2:#dcc79e;
+  --paper-3:#cbb387;
+  --ink:#211a13;
+  --ink-soft:#57452f;
+  --red:#a83a2c;
+  --red-deep:#76231a;
+  --jade:#7c9a83;
+  --muted:#a2917a;
+  --shadow:0 2px 0 rgba(0,0,0,.4), 0 10px 22px rgba(0,0,0,.3);
+}
 
-  /* Mode picker */
-  .mode { display: flex; gap: 8px; margin-bottom: 16px; }
-  .mode button {
-    flex: 1; padding: 14px 10px; border: 1px solid var(--border);
-    background: var(--panel); color: var(--muted); font-size: 16px; font-weight: 700;
-    border-radius: var(--radius); cursor: pointer; transition: all .15s;
-  }
-  .mode button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:
+    radial-gradient(120% 70% at 50% 0%, #342820 0%, var(--felt1) 42%, var(--felt2) 100%);
+  color:var(--paper);
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-text-size-adjust:100%;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(rgba(255,236,204,.055) 1px, transparent 1px);
+  background-size:6px 6px;
+  opacity:.7;
+}
 
-  .panel {
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 18px; margin-bottom: 16px;
-  }
-  .panel h2 { margin: 0 0 12px; font-size: 18px; }
+.app{
+  position:relative;z-index:1;
+  width:100%;max-width:900px;margin:0 auto;
+  min-height:100vh;min-height:100dvh;
+  display:flex;flex-direction:column;
+  padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  gap:12px;
+}
 
-  /* Scores / resources */
-  .scoreboard { display: flex; gap: 12px; margin-bottom: 16px; }
-  .scoreboard .side { flex: 1; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; text-align: center; }
-  .scoreboard .side .name { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
-  .scoreboard .side .res { font-size: 15px; color: var(--muted); }
-  .scoreboard .side .res b { color: var(--warn); font-size: 20px; }
-  .scoreboard .side.me { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .scoreboard .side.lost { opacity: .45; text-decoration: line-through; }
-  .scoreboard .side.won { border-color: var(--good); box-shadow: 0 0 0 1px var(--good); }
+/* ===== 顶栏 ===== */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{
+  display:flex;align-items:center;gap:8px;
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:17px;font-weight:700;letter-spacing:.14em;color:#eadcc0;
+}
+.brand .seal{
+  width:26px;height:26px;border-radius:5px;
+  display:grid;place-items:center;
+  background:var(--red);color:#f8e6c9;
+  font-size:15px;font-weight:700;letter-spacing:0;
+  box-shadow:inset 0 0 0 1.5px rgba(255,240,220,.45);
+}
+.tools{display:flex;align-items:center;gap:8px}
+.seg{display:flex;background:#2a2119;border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{
+  border:0;background:transparent;color:var(--muted);
+  font-size:12px;padding:6px 12px;border-radius:999px;cursor:pointer;
+  font-family:inherit;transition:background .15s,color .15s;
+}
+.seg button.on{background:var(--paper);color:var(--ink);font-weight:600}
+.ghost{
+  border:1px solid var(--line);background:transparent;color:var(--muted);
+  font-size:12px;padding:7px 12px;border-radius:999px;cursor:pointer;font-family:inherit;
+}
+.ghost:hover{color:var(--paper);border-color:#7a634a}
 
-  /* Cards */
-  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .card {
-    position: relative; background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: 10px; padding: 10px 4px; cursor: pointer; text-align: center;
-    transition: all .12s; user-select: none; -webkit-tap-highlight-color: transparent;
-  }
-  .card .cardname { font-size: 16px; font-weight: 800; display: block; }
-  .card .cardcost { font-size: 12px; color: var(--warn); display: block; margin-top: 4px; }
-  .card .carddesc { font-size: 11px; color: var(--muted); display: block; margin-top: 4px; line-height: 1.3; }
-  .card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); background: #26344f; transform: translateY(-2px); }
-  .card.disabled { opacity: .35; cursor: not-allowed; }
-  .card.reveal-win { border-color: var(--good); background: #1e3a2d; }
-  .card.reveal-lose { border-color: var(--bad); background: #3a2326; }
+/* ===== 席位 ===== */
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seat{
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line);border-radius:10px;
+  padding:9px 11px 10px;
+  box-shadow:inset 0 1px 0 rgba(255,230,195,.07);
+  position:relative;overflow:hidden;
+}
+.seat.active{border-color:#9c7b52;box-shadow:inset 0 0 0 1px rgba(232,215,180,.28),0 0 0 3px rgba(168,58,44,.12)}
+.seat-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.seat-name{font-size:14px;font-weight:700;letter-spacing:.1em;color:#f0e2c6}
+.seat-name span{font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--muted);margin-left:6px}
+.sell-row{display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap}
+.coin{
+  width:9px;height:9px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#e9d3a8,#b9985f);
+  box-shadow:0 0 0 1px rgba(60,40,20,.5);
+}
+.coin.empty{background:transparent;box-shadow:inset 0 0 0 1px #6a563f}
+.sell-num{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:13px;color:#f0e2c6;margin-left:2px;
+}
+.sell-label{font-size:10px;color:var(--muted);letter-spacing:.12em;margin-left:auto}
+.life-seal{
+  width:23px;height:23px;border-radius:4px;display:grid;place-items:center;flex:none;
+  background:var(--red);color:#f8e6c9;
+  font-family:"Songti SC","STSong","SimSun",serif;font-size:13px;font-weight:700;line-height:1;
+  box-shadow:inset 0 0 0 1.2px rgba(255,235,210,.45),0 1px 2px rgba(0,0,0,.35);
+}
+.last{margin-top:6px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.last b{color:#e2cfa9;font-weight:600}
 
-  .tapzone { display: block; margin-top: 10px; font-size: 13px; color: var(--muted); text-align: center; }
+/* ===== 对决台 ===== */
+.stage{
+  flex:1 1 auto;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;
+  padding:6px 0;
+}
+.slots{display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,30px)}
+.slot{
+  width:clamp(104px,26vw,138px);
+  aspect-ratio:3/4;
+  border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+.slot.empty{
+  border:1px dashed #6c583f;
+  background:rgba(255,236,204,.03);
+}
+.slot.empty::after{
+  content:"?";font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:26px;color:#6c583f;
+}
+.vs{
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:13px;letter-spacing:.2em;color:#7a634a;
+  writing-mode:vertical-rl;
+}
+.verdict{
+  min-height:20px;text-align:center;font-size:13px;line-height:1.6;
+  color:#dcc9a2;max-width:min(560px,92vw);
+}
+.verdict strong{color:#f2c9a0;font-weight:600}
+.verdict .warn{color:#e8876f}
 
-  /* Buttons */
-  .btn {
-    display: block; width: 100%; padding: 14px; margin: 10px 0 0; border: none;
-    background: var(--accent); color: #fff; font-size: 16px; font-weight: 700;
-    border-radius: var(--radius); cursor: pointer;
-  }
-  .btn.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
-  .btn:active { filter: brightness(.9); }
+/* ===== 牌面 ===== */
+.card{
+  position:relative;
+  width:100%;
+  background:linear-gradient(178deg,#efe0c3 0%,var(--paper) 42%,var(--paper-2) 100%);
+  color:var(--ink);
+  border-radius:9px;
+  border:1px solid #bfa87e;
+  box-shadow:var(--shadow);
+  padding:10px 10px 9px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  text-align:left;
+  font-family:inherit;
+  overflow:hidden;
+}
+.card::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:repeating-linear-gradient(92deg,rgba(90,70,40,.05) 0 1px,transparent 1px 3px);
+  opacity:.5;
+}
+.card .name{
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-weight:700;font-size:clamp(20px,5.4vw,26px);
+  line-height:1.05;letter-spacing:.06em;color:var(--ink);
+  padding-right:30px;
+}
+.card .tag{
+  margin-top:4px;font-size:11px;letter-spacing:.04em;color:var(--ink-soft);opacity:.9;
+}
+.card .desc{
+  margin-top:auto;padding-top:8px;font-size:10px;line-height:1.45;color:#6a563a;
+}
+.card .cost{
+  position:absolute;top:8px;right:8px;
+  min-width:25px;height:25px;border-radius:50%;
+  display:grid;place-items:center;
+  background:var(--red);color:#f8e6c9;
+  font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  box-shadow:inset 0 0 0 1.5px rgba(255,235,210,.4);
+}
+.card.free .cost{background:transparent;color:#5c7a63;box-shadow:inset 0 0 0 1.5px #8aa78f}
+.card.doom{background:linear-gradient(178deg,#f2dfd4,#e6c7b6 60%,#dcb6a2);border-color:#b18976}
+.card.doom .name{color:var(--red-deep);font-size:clamp(15px,4vw,20px);letter-spacing:.02em}
+.card.doom .cost{background:var(--red-deep)}
 
-  .result { font-size: 18px; font-weight: 800; text-align: center; padding: 16px; border-radius: var(--radius); margin-bottom: 16px; }
-  .result.win { background: #1e3a2d; color: var(--good); }
-  .result.lose { background: #3a2326; color: var(--bad); }
-  .result.draw { background: #2c2a1e; color: var(--warn); }
+/* 手牌 */
+.card{appearance:none;font-family:inherit;text-align:left;cursor:pointer}
+.card .name,.card .tag,.card .desc{display:block}
+.slot > .card{height:100%}
+.card.small .name{font-size:clamp(14px,3.4vw,18px);padding-right:24px}
+.card.small .tag{font-size:9.5px}
+.card.small .desc{font-size:9px;display:none}
+.handwrap{display:flex;flex-direction:column;gap:8px}
+.handhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.handhead .title{font-size:13px;color:#e8d7b4;letter-spacing:.06em}
+.handhead .hint{font-size:10px;color:#8d7b64}
+.hand{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:8px;
+}
+.hand .card{
+  cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,filter .12s ease;
+  aspect-ratio:5/4;
+}
+.hand .card:hover{transform:translateY(-3px)}
+.hand .card:active{transform:translateY(0)}
+.hand .card.off{
+  filter:grayscale(.55) brightness(.86);
+  cursor:not-allowed;
+}
+.hand .card.off::before{
+  content:"卖不够";
+  position:absolute;left:0;right:0;bottom:0;
+  padding:3px 0;text-align:center;
+  font-size:9px;letter-spacing:.06em;
+  background:rgba(33,26,19,.72);color:#e0cba8;
+}
+.hand.dim{opacity:.42;pointer-events:none}
 
-  .status { text-align: center; color: var(--muted); font-size: 14px; margin: 8px 0; min-height: 20px; }
+/* 选定戳 */
+.stamp{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%) rotate(-12deg);
+  border:3px solid var(--red);color:var(--red);
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-weight:700;font-size:16px;letter-spacing:.16em;
+  padding:3px 8px;border-radius:4px;
+  opacity:.88;pointer-events:none;
+  background:rgba(255,240,220,.15);
+}
+.card.small .stamp{font-size:13px;border-width:2px}
 
-  /* Rules modal */
-  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
-  .modal.open { display: flex; }
-  .modal .box { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; max-width: 560px; width: 100%; max-height: 86vh; overflow-y: auto; }
-  .modal h3 { margin: 0 0 12px; }
-  .modal table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
-  .modal td, .modal th { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
-  .modal th { background: var(--panel-2); }
-  .modal ol, .modal ul { margin: 8px 0; padding-left: 20px; }
-  .modal li { margin: 5px 0; font-size: 13px; color: var(--text); }
-  .bar { display: flex; gap: 8px; }
-  .bar .btn { margin: 0; }
+/* 牌背 */
+.back{
+  width:100%;height:100%;border-radius:9px;
+  background:
+    repeating-linear-gradient(45deg,#7a2a1f 0 6px,#72251b 6px 12px);
+  border:1px solid #5f1c14;
+  box-shadow:var(--shadow);
+  display:grid;place-items:center;
+}
+.back i{
+  width:34px;height:34px;border-radius:50%;
+  border:1.5px solid rgba(246,228,200,.5);
+  display:grid;place-items:center;
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-style:normal;color:rgba(246,228,200,.8);font-size:15px;
+}
 
-  @media (max-width: 420px) {
-    .cards { grid-template-columns: repeat(4, 1fr); }
-    .card .carddesc { display: none; }
-  }
+/* ===== 联机房间 ===== */
+.room-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.room-chip{
+  display:inline-flex;align-items:center;gap:8px;
+  background:#2a2119;border:1px solid var(--line);border-radius:8px;padding:5px 10px;
+  font-size:12px;color:var(--muted);
+}
+.room-chip b{font-family:ui-monospace,monospace;color:#f0e2c6;font-weight:600;letter-spacing:.06em}
+.room-chip .dot{width:8px;height:8px;border-radius:50%;background:#6a563f}
+.room-chip.live .dot{background:#7c9a83;box-shadow:0 0 6px #7c9a83}
+.roombar-wrap{display:flex;justify-content:center;padding:0}
+
+/* 底部操作 */
+.nextbar{display:flex;justify-content:center;min-height:0}
+.primary{
+  border:0;border-radius:9px;
+  background:linear-gradient(180deg,#c04a38,#9c3225);
+  color:#fbebd2;font-family:inherit;font-weight:700;font-size:14px;
+  letter-spacing:.08em;padding:11px 26px;cursor:pointer;
+  box-shadow:0 3px 0 #6f2317,0 8px 18px rgba(0,0,0,.28);
+}
+.primary:active{transform:translateY(2px);box-shadow:0 1px 0 #6f2317}
+.primary.ghostbtn{
+  background:transparent;color:#dfcbae;border:1px solid #6c583f;box-shadow:none;
+  font-weight:500;
+}
+.primary.ghostbtn:active{transform:none}
+
+/* ===== 覆盖层 ===== */
+.veil{
+  position:fixed;inset:0;z-index:20;
+  display:none;align-items:center;justify-content:center;
+  padding:20px;
+  background:rgba(16,12,9,.92);
+  backdrop-filter:blur(0);
+}
+.veil.show{display:flex}
+.panel{
+  width:min(520px,100%);max-height:86vh;overflow:auto;
+  background:linear-gradient(178deg,#ecdcbe,#dcc79f);
+  color:var(--ink);border-radius:12px;
+  padding:22px 22px 20px;
+  box-shadow:0 26px 60px rgba(0,0,0,.5), inset 0 0 0 1px #b9a179;
+  position:relative;
+}
+.panel::before{
+  content:"";position:absolute;inset:8px;border:1px solid rgba(120,90,50,.35);border-radius:8px;pointer-events:none;
+}
+.panel h2{
+  margin:0 0 6px;font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:22px;letter-spacing:.08em;color:#2b2118;
+}
+.panel .sub{margin:0 0 16px;font-size:12px;color:#6a563a;line-height:1.6}
+.panel .close{
+  position:absolute;top:14px;right:14px;
+  border:0;background:transparent;font-size:20px;line-height:1;color:#7a6349;cursor:pointer;padding:4px;
+}
+
+/* 交接页 */
+.handoff{text-align:center;width:min(460px,100%)}
+.handoff .bigseal{
+  width:64px;height:64px;margin:0 auto 16px;border-radius:8px;
+  display:grid;place-items:center;
+  background:var(--red);color:#f8e6c9;
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:30px;font-weight:700;
+  box-shadow:0 0 0 3px rgba(168,58,44,.18), inset 0 0 0 2px rgba(255,235,210,.45);
+}
+.handoff h2{
+  margin:0 0 10px;font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:24px;letter-spacing:.1em;color:#f0e2c6;
+}
+.handoff p{margin:0 0 22px;font-size:13px;line-height:1.7;color:#b6a286}
+.handoff .who{color:#e8d7b4;font-weight:700}
+
+/* 房间面板 */
+.roompanel{width:min(520px,100%)}
+.roompanel .codefield{
+  width:100%;text-align:center;font-family:ui-monospace,monospace;
+  font-size:26px;letter-spacing:.3em;padding:10px 8px;margin:8px 0 14px;
+  background:#f6ead2;border:1px solid #b9a179;border-radius:8px;color:#2b2118;
+}
+.roompanel .btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.roompanel .note2{margin-top:12px;font-size:11px;line-height:1.6;color:#6a563a}
+.roompanel .statusline{margin:10px 0;font-size:12px;color:#8a6a44;min-height:16px}
+
+/* 结算 */
+.result{
+  text-align:center;width:min(460px,100%);
+}
+.result .verdict-big{
+  font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:clamp(30px,9vw,44px);font-weight:700;letter-spacing:.12em;
+  color:#f2d9b4;margin:6px 0 4px;
+}
+.result .reason{font-size:13px;color:#c3ad8d;line-height:1.7;margin:0 0 8px}
+.result .score{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12px;color:#a2917a;letter-spacing:.06em;margin:0 0 22px;
+}
+.result .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* 规则 */
+.rules-grid{display:grid;gap:8px;margin:0 0 14px}
+.rule-item{display:flex;gap:10px;align-items:baseline;font-size:12.5px;line-height:1.55;color:#40331f}
+.rule-item b{font-family:"Songti SC","STSong","SimSun",serif;font-size:15px;color:#2b2118;min-width:64px}
+.rule-item .c{font-family:ui-monospace,monospace;font-size:11px;color:#8a7150;min-width:38px}
+.panel h3{
+  margin:18px 0 8px;font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:14px;letter-spacing:.1em;color:#8a6a44;
+  border-top:1px solid rgba(120,90,50,.28);padding-top:12px;
+}
+.panel ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.75;color:#4a3a26}
+.panel .note{
+  margin-top:14px;padding:10px 12px;border-left:3px solid var(--red);
+  background:rgba(168,58,44,.07);
+  font-size:12px;line-height:1.7;color:#5e4530;
+}
+
+@media (max-width:560px){
+  .app{padding-left:12px;padding-right:12px;gap:10px}
+  .brand{font-size:15px;letter-spacing:.08em}
+  .hand{grid-template-columns:repeat(4,1fr);gap:6px}
+  .hand .card{padding:8px 7px 7px;aspect-ratio:4/5}
+  .hand .card .desc{display:none}
+  .hand .card .tag{font-size:9.5px}
+  .hand .card .name{font-size:clamp(17px,4.6vw,20px)}
+  .card .cost{min-width:21px;height:21px;font-size:10px;top:6px;right:6px}
+  .seat{padding:8px 9px}
+  .seat-name{font-size:13px}
+  .slot{aspect-ratio:3/4}
+}
+@media (max-height:620px){
+  .stage{padding:0}
+  .hand .card .desc{display:none}
+}
 </style>
 </head>
 <body>
-  <h1>卖 · 鹅 · 拳</h1>
-  <p class="subtitle">双人对决 · 同时暗牌博弈</p>
+<div class="app">
 
-  <div class="app">
-    <div class="mode" id="modeBar">
-      <button data-mode="2p" class="active">两人</button>
-      <button data-mode="ai">打 AI</button>
-    </div>
-
-    <div class="bar">
-      <button class="btn secondary" id="rulesBtn">规则</button>
-      <button class="btn secondary" id="restartBtn" style="flex:1">重新开始</button>
-    </div>
-
-    <div class="status" id="status"></div>
-
-    <div class="scoreboard" id="scoreboard"></div>
-
-    <div class="panel" id="tablePanel"></div>
-
-    <div id="resultBox"></div>
-  </div>
-
-  <!-- Rules modal -->
-  <div class="modal" id="rulesModal">
-    <div class="box">
-      <h3>规则</h3>
-      <p style="font-size:13px;color:var(--muted)">每回合双方同时暗选一张牌，同时揭牌、同时结算。花费从「卖」里扣，被攻击牌命中就出局。</p>
-      <table>
-        <tr><th>牌</th><th>费用</th><th>效果</th></tr>
-        <tr><td><b>卖</b></td><td>0</td><td>资源 +1。你面前那张「卖」就是你的命，被打中即出局。</td></tr>
-        <tr><td><b>防</b></td><td>0</td><td>挡下这一手的「拳」和「鹅」，挡不住双拳。</td></tr>
-        <tr><td><b>鹅</b></td><td>1</td><td>攻击对方的「卖」。</td></tr>
-        <tr><td><b>拳</b></td><td>2</td><td>攻击对方的「卖」，并打掉对方这一手打出的「鹅」。</td></tr>
-        <tr><td><b>双拳</b></td><td>2</td><td>攻击对方的「卖」，并打掉对方这一手打出的「拳」。</td></tr>
-        <tr><td><b>双防</b></td><td>2</td><td>只挡对方的「双拳」，挡不住鹅和拳。</td></tr>
-        <tr><td><b>世界末日</b></td><td>4</td><td>当场获胜，没有任何牌能挡。</td></tr>
-      </table>
-      <h3 style="margin-top:14px">结算顺序</h3>
-      <ol>
-        <li>先看有没有「世界末日」：有人打出就立刻结束；双方同时打出一同毁灭。</li>
-        <li>「卖」先给自己 +1 资源。</li>
-        <li>拳打中鹅、双拳打中拳：同样直接判对方出局（反杀）。</li>
-        <li>防御：防挡住拳和鹅；双防挡住双拳；一张防挡不住双拳。</li>
-        <li>没被挡、也没被反杀的攻击牌打中对方任何一张牌都判对方出局。</li>
-        <li>两边同时命中，算同归于尽。</li>
-      </ol>
-      <h3 style="margin-top:14px">资源与胜负</h3>
-      <ul>
-        <li>开局 0 个卖，先打「卖」攒钱。</li>
-        <li>花光不算输，只是暂时出不起牌；「卖」「防」0 费永远出得起。</li>
-        <li>输只有一种：被攻击牌命中。「世界末日」攒到 4 个卖才打得出来。</li>
-      </ul>
-      <button class="btn" id="rulesClose">关闭</button>
+  <div class="topbar">
+    <div class="brand"><span class="seal">鹅</span>卖 · 鹅 · 拳</div>
+    <div class="tools">
+      <div class="seg" id="modeSeg">
+        <button data-mode="hotseat" class="on">两人</button>
+        <button data-mode="ai">打 AI</button>
+        <button data-mode="room">联机</button>
+      </div>
+      <button class="ghost" id="rulesBtn">规则</button>
     </div>
   </div>
+
+  <div class="roombar-wrap" id="roomBar"></div>
+
+  <div class="seats">
+    <div class="seat" id="seatA"></div>
+    <div class="seat" id="seatB"></div>
+  </div>
+
+  <div class="stage">
+    <div class="slots">
+      <div class="slot empty" id="slotA"></div>
+      <div class="vs">对 决</div>
+      <div class="slot empty" id="slotB"></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+
+  <div class="nextbar" id="nextbar"></div>
+
+  <div class="handwrap">
+    <div class="handhead">
+      <span class="title" id="handTitle">A 出牌</span>
+      <span class="hint" id="handHint">卖不够的牌会变灰</span>
+    </div>
+    <div class="hand" id="hand"></div>
+  </div>
+
+</div>
+
+<!-- 交接 -->
+<div class="veil" id="handoffVeil">
+  <div class="handoff">
+    <div class="bigseal">交</div>
+    <h2>把设备交给 B</h2>
+    <p><span class="who">A</span> 已经出牌并扣下，屏幕上没有牌面。<br>请 B 拿稳设备，确认 A 看不到屏幕后再继续。</p>
+    <button class="primary" id="handoffBtn">我是 B，开始出牌</button>
+  </div>
+</div>
+
+<!-- 联机房间 -->
+<div class="veil" id="roomVeil">
+  <div class="panel roompanel">
+    <button class="close" id="roomClose">×</button>
+    <h2>联机房间</h2>
+    <p class="sub" id="roomSub">开一个房间，把房间码发给朋友，或者输入对方的房间码加入。</p>
+    <div class="statusline" id="roomStatus"></div>
+    <input class="codefield" id="roomCodeInput" autocomplete="off" spellcheck="false" placeholder="输入房间码">
+    <div class="btnrow">
+      <button class="primary" id="roomCreateBtn">创建房间（我是 A）</button>
+      <button class="primary" id="roomJoinBtn">加入房间（我是 B）</button>
+      <button class="primary" id="roomExchangeBtn">交换信令</button>
+      <button class="primary ghostbtn" id="roomCopyBtn">复制信令码</button>
+    </div>
+    <div class="note2" id="roomNote">
+      联机步骤（点对点 WebRTC 直连，无需服务器）：<br>
+      ① 房主点「创建房间」拿到【邀请码】发给朋友；<br>
+      ② 朋友点「加入房间」粘贴邀请码，得到【回执码】发回给房主；<br>
+      ③ 房主把回执码贴到输入框，点「交换信令」，双方即自动连接。<br>
+      提示：浏览器需支持 WebRTC；同一局域网或可直连的网络成功率更高。
+    </div>
+  </div>
+</div>
+
+<!-- 结算 -->
+<div class="veil" id="endVeil">
+  <div class="result" id="endPanel"></div>
+</div>
+
+<!-- 规则 -->
+<div class="veil" id="rulesVeil">
+  <div class="panel">
+    <button class="close" id="rulesClose">×</button>
+    <h2>规则</h2>
+    <p class="sub">每回合双方同时暗选一张牌，同时揭牌、同时结算。花费从「卖」里扣，被攻击牌命中就出局。</p>
+
+    <div class="rules-grid">
+      <div class="rule-item"><b>卖</b><span class="c">0 卖</span><span>资源 +1。你面前那张「卖」就是你的命，被打中即出局。</span></div>
+      <div class="rule-item"><b>防</b><span class="c">0 卖</span><span>挡下这一手的「拳」和「鹅」，挡不住双拳。</span></div>
+      <div class="rule-item"><b>鹅</b><span class="c">1 卖</span><span>攻击对方的「卖」。</span></div>
+      <div class="rule-item"><b>拳</b><span class="c">2 卖</span><span>攻击对方的「卖」，并打掉对方这一手打出的「鹅」。</span></div>
+      <div class="rule-item"><b>双拳</b><span class="c">2 卖</span><span>攻击对方的「卖」，并打掉对方这一手打出的「拳」。</span></div>
+      <div class="rule-item"><b>双防</b><span class="c">2 卖</span><span>只挡对方的「双拳」，挡不住鹅和拳。</span></div>
+      <div class="rule-item"><b>世界末日</b><span class="c">4 卖</span><span>当场获胜，没有任何牌能挡。</span></div>
+    </div>
+
+    <h3>结算顺序</h3>
+    <ul>
+      <li>先看有没有「世界末日」：有人打出就立刻结束；双方同时打出算同归于尽。</li>
+      <li>「卖」先给自己 +1 资源。</li>
+      <li>拳打掉鹅、双拳打掉拳：反杀，被反杀一方的攻击立即作废，且不能再靠「防」反挡。</li>
+      <li>防御：防挡住拳和鹅；双防挡住双拳；一张防挡不住双拳。</li>
+      <li>没被挡、也没被反杀的攻击牌，打中对方任何一张牌（「卖」「鹅」「拳」「防」都算）就判对方出局。</li>
+      <li>两边同时命中，算同归于尽。</li>
+    </ul>
+
+    <h3>资源与胜负</h3>
+    <ul>
+      <li>「卖」是出手的费用，花光不算输，只是暂时出不起牌；「卖」和「防」是 0 费，永远出得起。</li>
+      <li>输只有一种：被攻击牌命中。开局 0 个卖，先打「卖」攒钱。</li>
+      <li>「世界末日」要攒到 4 个卖才打得出来。</li>
+    </ul>
+
+    <div class="note">
+      本次修订：①修正了两人局的结算——「反杀」现在会先于防御判定，被反杀的一方这一手整体作废，不会再出现「离谱」的出牌结果；②重写了 AI 出牌策略，世界末日不再无脑高概率打出，AI 可被反制、不再必赢；③新增「联机」房间，通过点对点直连用房间码匹配对手。
+    </div>
+  </div>
+</div>
 
 <script>
-/* ================= 卡牌定义 ================= */
-const CARDS = {
-  sell:   { id:'sell', name:'卖', cost:0, attack:false },
-  defend: { id:'defend', name:'防', cost:0, attack:false },
-  goose:  { id:'goose', name:'鹅', cost:1, attack:true, vs:'sell' },
-  punch:  { id:'punch', name:'拳', cost:2, attack:true, vs:'sell', kills:'goose' },
-  dpunch: { id:'dpunch', name:'双拳', cost:2, attack:true, vs:'sell', kills:'punch' },
-  ddefend:{ id:'ddefend', name:'双防', cost:2, attack:false },
-  doom:   { id:'doom', name:'世界末日', cost:4, attack:true, universal:true }
-};
-const CARD_ORDER = ['sell','defend','goose','punch','dpunch','ddefend','doom'];
+(function () {
+  'use strict';
 
-/* ================= 游戏状态 ================= */
-let mode = '2p';          // '2p' | 'ai'
-let players = null;       // {A: {...}, B: {...}}
-let turn = 'A';           // 当前暗牌方：'A' | 'B'
-let pending = null;       // A 已扣下的牌（等待 B）
-let gameOver = false;
-let winner = null;        // 'A' | 'B' | 'draw'
+  var CARDS = [
+    { id: 'mai',   name: '卖',       cost: 0, tag: '资源 +1',    desc: '你那张命牌就是卖' },
+    { id: 'fang',  name: '防',       cost: 0, tag: '挡 拳 / 鹅',  desc: '挡不住双拳' },
+    { id: 'e',     name: '鹅',       cost: 1, tag: '打中即出局', desc: '攻击对方的卖' },
+    { id: 'quan',  name: '拳',       cost: 2, tag: '打中即出局', desc: '打中鹅也算赢' },
+    { id: 'squan', name: '双拳',     cost: 2, tag: '打中即出局', desc: '打中拳也算赢' },
+    { id: 'sfang', name: '双防',     cost: 2, tag: '挡 双拳',    desc: '只挡双拳' },
+    { id: 'mori',  name: '世界末日', cost: 4, tag: '当场获胜',   desc: '没牌能挡' }
+  ];
 
-function freshPlayer() { return { res: 0, lost: false, lastCard: null, lastReveal: null }; }
+  var MAP = {};
+  CARDS.forEach(function (c) { MAP[c.id] = c; });
 
-function newGame() {
-  players = { A: freshPlayer(), B: freshPlayer() };
-  turn = 'A';
-  pending = null;
-  gameOver = false;
-  winner = null;
-  render();
-}
+  var G = {
+    mode: 'hotseat',
+    phase: 'chooseA',
+    round: 1,
+    a: { sell: 0, pick: null, last: null },
+    b: { sell: 0, pick: null, last: null },
+    verdict: '',
+    reason: '',
+    winner: null,
+    /* 联机相关 */
+    room: { active: false, role: null, peer: null, connected: false, code: '',
+            myId: null, seq: 0, remoteHand: null, awaitingPick: false, resolved: false }
+  };
 
-/* ================= 核心结算 ================= */
-// 返回 { aOut, bOut, aReveal, bReveal, note }
-function resolve(cardA, cardB) {
-  const A = CARDS[cardA], B = CARDS[cardB];
-  let aOut = false, bOut = false;
-  const note = [];
+  var seatAEl = document.getElementById('seatA');
+  var seatBEl = document.getElementById('seatB');
+  var slotAEl = document.getElementById('slotA');
+  var slotBEl = document.getElementById('slotB');
+  var verdictEl = document.getElementById('verdict');
+  var handEl = document.getElementById('hand');
+  var handTitleEl = document.getElementById('handTitle');
+  var handHintEl = document.getElementById('handHint');
+  var nextbarEl = document.getElementById('nextbar');
+  var roomBarEl = document.getElementById('roomBar');
+  var handoffVeil = document.getElementById('handoffVeil');
+  var endVeil = document.getElementById('endVeil');
+  var endPanel = document.getElementById('endPanel');
+  var rulesVeil = document.getElementById('rulesVeil');
+  var roomVeil = document.getElementById('roomVeil');
+  var roomSub = document.getElementById('roomSub');
+  var roomStatus = document.getElementById('roomStatus');
+  var roomCodeInput = document.getElementById('roomCodeInput');
+  var roomNote = document.getElementById('roomNote');
 
-  // 1. 世界末日
-  if (A.id === 'doom' && B.id === 'doom') { aOut = true; bOut = true; note.push('双世界末日，同归于尽'); }
-  else if (A.id === 'doom') { bOut = true; note.push('A 打出世界末日，当场获胜'); }
-  else if (B.id === 'doom') { aOut = true; note.push('B 打出世界末日，当场获胜'); }
-
-  // 2. 卖先 +1
-  if (A.id === 'sell') players.A.res += 1;
-  if (B.id === 'sell') players.B.res += 1;
-
-  // 扣费（世界末日也算 4 费扣；但同归于尽前费用已花）
-  players.A.res = Math.max(0, players.A.res - A.cost);
-  players.B.res = Math.max(0, players.B.res - B.cost);
-
-  // 若世界末日已触发，其余卡无效，直接返回
-  if (aOut || bOut) return { aOut, bOut, aReveal: A, bReveal: B, note: note.join('；') };
-
-  // 3 - 5. 判定攻击命中 / 克制 / 格挡
-  // 攻击牌攻击对方这一手打出的牌；命中即令对方出局，除非被挡或被克制。
-  // 克制：拳打掉鹅（鹅失效）、双拳打掉拳（拳失效）；被克制方的攻击作废。
-  function blocked(atk, def) {
-    const a = CARDS[atk], d = CARDS[def];
-    if (a.id === 'punch'  && d.id === 'defend') return true;   // 防挡拳
-    if (a.id === 'goose'  && d.id === 'defend') return true;   // 防挡鹅
-    if (a.id === 'dpunch' && d.id === 'ddefend') return true;  // 双防挡双拳
-    return false;
-  }
-  // 被克制：拳克鹅、双拳克拳 → 返回被克制方（其攻击作废）
-  function counteredBy(atkId) {
-    if (atkId === 'goose') return 'punch';
-    if (atkId === 'punch') return 'dpunch';
-    return null;
+  /* ---------- 牌面 ---------- */
+  function cardHTML(c, opts) {
+    opts = opts || {};
+    var tag = opts.display ? 'div' : 'button';
+    var cls = ['card'];
+    if (c.id === 'mori') cls.push('doom');
+    if (c.cost === 0) cls.push('free');
+    if (opts.small) cls.push('small');
+    if (opts.off) cls.push('off');
+    var attrs = opts.display ? '' : ' type="button" data-id="' + c.id + '"';
+    return '<' + tag + ' class="' + cls.join(' ') + '"' + attrs + '>' +
+      '<span class="cost">' + c.cost + '</span>' +
+      '<span class="name">' + c.name + '</span>' +
+      '<span class="tag">' + c.tag + '</span>' +
+      '<span class="desc">' + c.desc + '</span>' +
+      '</' + tag + '>';
   }
 
-  const aAtk = CARDS[cardA].attack;
-  const bAtk = CARDS[cardB].attack;
-  let aHits = false, bHits = false;
+  function backHTML(label) {
+    return '<div class="back"><i>' + label + '</i></div>';
+  }
 
-  // A 的攻击是否命中 B
-  if (aAtk) {
-    if (counteredBy(cardA) === cardB) {
-      // A 的攻击牌被 B 克制，A 攻击作废（且 B 的克制牌本身是攻击牌）
-      aHits = false;
-      note.push(CARDS[cardB].name + '打掉' + CARDS[cardA].name);
-    } else if (blocked(cardA, cardB)) {
-      aHits = false;
-      note.push(CARDS[cardB].name + '挡住' + CARDS[cardA].name);
+  /* ---------- 渲染 ---------- */
+  function nameOf(key) { return key === 'a' ? 'A' : 'B'; }
+
+  function roleOf(key) {
+    if (G.mode === 'ai') return key === 'a' ? '你' : '电脑';
+    if (G.mode === 'room') {
+      if (!G.room.connected) return key === 'a' ? '本机' : '对手';
+      return key === G.room.role ? '你' : '对手';
+    }
+    return key === 'a' ? '主位' : '客位';
+  }
+
+  function seatHTML(key) {
+    var p = G[key];
+    var acting = (G.phase === 'chooseA' && key === 'a') || (G.phase === 'chooseB' && key === 'b');
+    var slots = Math.max(5, Math.min(10, p.sell));
+    var dots = '';
+    for (var i = 0; i < slots; i++) {
+      dots += '<i class="coin' + (i < p.sell ? '' : ' empty') + '"></i>';
+    }
+    return '<div class="seat-head"><span class="seat-name">' + nameOf(key) +
+      '<span>' + roleOf(key) + '</span></span><span class="life-seal" title="被命中就出局">卖</span></div>' +
+      '<div class="sell-row">' + dots + '<b class="sell-num">' + p.sell + '</b><span class="sell-label">资源</span></div>' +
+      '<div class="last">上一手：<b>' + (p.last ? MAP[p.last].name : '—') + '</b></div>';
+  }
+
+  function paintSeat(key, el) {
+    el.innerHTML = seatHTML(key);
+    var acting = (G.phase === 'chooseA' && key === 'a') || (G.phase === 'chooseB' && key === 'b');
+    el.className = 'seat' + (acting ? ' active' : '');
+  }
+
+  function paintSlot(key, el) {
+    var p = G[key];
+    var revealed = G.phase === 'reveal' || G.phase === 'end';
+    if (p.pick && revealed) {
+      el.className = 'slot';
+      el.innerHTML = cardHTML(MAP[p.pick], { display: true, small: true });
+    } else if (p.pick) {
+      el.className = 'slot';
+      el.innerHTML = backHTML(nameOf(key));
     } else {
-      aHits = true;   // 攻击牌命中对方任何一张牌
+      el.className = 'slot empty';
+      el.innerHTML = '';
     }
   }
-  // B 的攻击是否命中 A（对称）
-  if (bAtk) {
-    if (counteredBy(cardB) === cardA) {
-      bHits = false;
-      note.push(CARDS[cardA].name + '打掉' + CARDS[cardB].name);
-    } else if (blocked(cardB, cardA)) {
-      bHits = false;
-      note.push(CARDS[cardA].name + '挡住' + CARDS[cardB].name);
+
+  function promptText() {
+    if (G.mode === 'room' && G.room.connected) {
+      if (G.phase === 'chooseA') {
+        var meKey = G.room.role;
+        if (G[meKey].pick) return '你已出牌，等待对手出牌……';
+        return '轮到你出牌：同时暗出，选一张扣下。';
+      }
+      if (G.phase === 'reveal' || G.phase === 'end') return '';
+    }
+    if (G.phase === 'chooseA') {
+      if (G.mode === 'ai') return '轮到你出牌：扣一张，电脑同时出。';
+      return 'A 出牌：选一张扣下，别让 B 看到。';
+    }
+    if (G.phase === 'chooseB') return 'B 出牌：选一张扣下，别让 A 看到。';
+    if (G.phase === 'handoff') return '把设备交给 B。';
+    return '';
+  }
+
+  function handHTML() {
+    var actor;
+    if (G.mode === 'room' && G.room.connected && G.phase === 'chooseA') {
+      actor = G.room.role;
     } else {
-      bHits = true;
+      actor = G.phase === 'chooseA' ? 'a' : (G.phase === 'chooseB' ? 'b' : null);
+    }
+    var p = actor ? G[actor] : null;
+    return CARDS.map(function (c) {
+      var off = p ? (p.sell < c.cost) : false;
+      return cardHTML(c, { off: off });
+    }).join('');
+  }
+
+  function render() {
+    paintSeat('a', seatAEl);
+    paintSeat('b', seatBEl);
+    paintSlot('a', slotAEl);
+    paintSlot('b', slotBEl);
+
+    if (G.phase === 'reveal') {
+      verdictEl.innerHTML = G.verdict;
+    } else if (G.phase === 'end') {
+      verdictEl.innerHTML = G.reason;
+    } else {
+      verdictEl.innerHTML = promptText();
+    }
+
+    var actor;
+    if (G.mode === 'room' && G.room.connected && G.phase === 'chooseA') {
+      actor = G.room.role;
+    } else {
+      actor = G.phase === 'chooseA' ? 'a' : (G.phase === 'chooseB' ? 'b' : null);
+    }
+    handEl.innerHTML = handHTML();
+    handEl.className = 'hand' + (actor ? '' : ' dim');
+
+    if (actor) {
+      handTitleEl.textContent = nameOf(actor) + ' 出牌';
+      handHintEl.textContent = (G.mode === 'room' && G[actor].pick)
+        ? '你已出牌，等对手' : '先攒卖；攻击牌打中就出局';
+    } else {
+      handTitleEl.textContent = G.phase === 'reveal' ? '揭牌结算' : (G.phase === 'end' ? '本局结束' : '等待出牌');
+      handHintEl.textContent = '';
+    }
+
+    var nextLabel = '下一回合';
+    var canNext = true;
+    if (G.mode === 'room' && G.room.connected && G.room.role !== 'a') {
+      // 只有房主（A）能推进到下一回合
+      canNext = false;
+    }
+    nextbarEl.innerHTML = G.phase === 'reveal'
+      ? (canNext ? '<button class="primary" id="nextBtn">' + nextLabel + '</button>'
+                 : '<button class="primary ghostbtn" disabled>等待房主开启下一回合</button>')
+      : '';
+
+    var nextBtn = document.getElementById('nextBtn');
+    if (nextBtn) nextBtn.addEventListener('click', nextRound);
+
+    renderRoomBar();
+  }
+
+  function renderRoomBar() {
+    if (G.mode !== 'room') { roomBarEl.innerHTML = ''; return; }
+    var chip = '<div class="room-chip' + (G.room.connected ? ' live' : '') + '">' +
+      '<span class="dot"></span>房间 ' + (G.room.code ? '<b>' + G.room.code + '</b>' : '<b>—</b>') +
+      (G.room.connected ? ' · 已连接 · 你是 ' + nameOf(G.room.role) :
+        (G.room.role ? ' · 你是 ' + nameOf(G.room.role) + ' · 等待连接' : ' · 未加入')) +
+      '</div>';
+    roomBarEl.innerHTML = '<div class="room-bar">' + chip + '</div>';
+  }
+
+  /* ---------- 出牌 ---------- */
+  function onPick(id) {
+    if (G.mode === 'room') {
+      onPickRoom(id);
+      return;
+    }
+
+    var actor = G.phase === 'chooseA' ? 'a' : (G.phase === 'chooseB' ? 'b' : null);
+    if (!actor) return;
+    var c = MAP[id];
+    var p = G[actor];
+    if (!c || p.sell < c.cost) return;
+
+    p.pick = id;
+
+    if (actor === 'a') {
+      if (G.mode === 'ai') {
+        G.b.pick = aiPick();
+        resolveLocal();
+      } else {
+        G.phase = 'handoff';
+        render();
+        handoffVeil.classList.add('show');
+      }
+    } else {
+      resolveLocal();
     }
   }
 
-  if (aHits) bOut = true;
-  if (bHits) aOut = true;
-  if (aHits && bHits) note.push('两边同时命中，同归于尽');
+  // 联机模式：双方同时暗出，各自只能出自己的那一侧
+  function onPickRoom(id) {
+    if (!G.room.connected) return;
+    if (G.phase !== 'chooseA') return;      // 联机只用 chooseA 表示“正等双方暗出”
+    var meKey = G.room.role;                 // 'a' | 'b'
+    var c = MAP[id];
+    var p = G[meKey];
+    if (!c || p.sell < c.cost) return;
+    if (p.pick) return;                      // 本回合已出过
+    p.pick = id;
+    roomSend({ t: 'pick', id: id });
+    roomTryResolve();
+    render();
+  }
 
-  return { aOut, bOut, aReveal: A, bReveal: B, note: note.join('；') };
-}
+  /* ---------- 结算（本地） ---------- */
+  function resolveLocal() {
+    resolve();
+    if (G.mode === 'room' && G.room.connected) {
+      roomSend({ t: 'state', a: G.a.sell, b: G.b.sell, round: G.round,
+                 aPick: G.a.pick, bPick: G.b.pick, phase: G.phase, winner: G.winner });
+    }
+  }
 
-function commit(aCard, bCard) {
-  const r = resolve(aCard, bCard);
-  players.A.lastCard = aCard; players.A.lastReveal = r.aOut ? 'lose' : 'win';
-  players.B.lastCard = bCard; players.B.lastReveal = r.bOut ? 'lose' : 'win';
-  if (r.aOut) players.A.lost = true;
-  if (r.bOut) players.B.lost = true;
+  /* ---------- 结算 ---------- */
+  // 攻击牌：e / quan / squan；防御牌：fang（挡 e、quan）、sfang（挡 squan）。
+  // 反杀规则：quan 打掉 e，squan 打掉 quan。被反杀的一方：其攻击作废，且不能再用「防」反挡。
+  function resolve() {
+    var a = G.a, b = G.b;
+    var ca = MAP[a.pick], cb = MAP[b.pick];
+    if (!ca || !cb) return;
 
-  if (players.A.lost && players.B.lost) winner = 'draw';
-  else if (players.A.lost) winner = 'B';
-  else if (players.B.lost) winner = 'A';
-  if (winner) gameOver = true;
+    // 先扣费，卖再 +1（卖永远净赚 1）
+    a.sell -= ca.cost;
+    b.sell -= cb.cost;
+    var ev = [];
+    if (ca.id === 'mai') { a.sell += 1; ev.push('A 打出「卖」，资源 +1'); }
+    if (cb.id === 'mai') { b.sell += 1; ev.push('B 打出「卖」，资源 +1'); }
+    if (a.sell < 0) a.sell = 0;
+    if (b.sell < 0) b.sell = 0;
 
-  pending = null;
-  turn = 'A';
-  render(r);
-}
+    // 世界末日：无条件获胜
+    if (ca.id === 'mori' || cb.id === 'mori') {
+      G.a.last = a.pick; G.b.last = b.pick;
+      if (ca.id === 'mori' && cb.id === 'mori') {
+        finish(null, '双方同时打出「世界末日」，同归于尽。', ev);
+        return;
+      }
+      var w = ca.id === 'mori' ? 'a' : 'b';
+      finish(w, nameOf(w) + ' 打出「世界末日」，当场获胜。', ev);
+      return;
+    }
 
-/* ================= AI ================= */
-function aiChoose() {
-  const p = players.B;
-  const affordable = CARD_ORDER.filter(id => CARDS[id].cost <= p.res);
-  // 简单策略：能末日就打末日；否则倾向攒钱或反制
-  if (affordable.includes('doom')) return 'doom';
-  // 有钱出拳，偶尔防，偶尔卖
-  const pool = affordable.filter(id => id !== 'doom');
-  if (pool.length === 0) return 'sell';
-  const r = Math.random();
-  if (p.res >= 2 && r < 0.4) return 'punch';
-  if (p.res >= 1 && r < 0.6) return 'goose';
-  if (r < 0.75) return 'sell';
-  return pool[Math.floor(Math.random() * pool.length)];
-}
+    var aAtk = ca.id === 'e' || ca.id === 'quan' || ca.id === 'squan';
+    var bAtk = cb.id === 'e' || cb.id === 'quan' || cb.id === 'squan';
+    var aOut = false, bOut = false;
 
-/* ================= 渲染 ================= */
-function render(result) {
-  const modeBar = document.getElementById('modeBar');
-  modeBar.querySelectorAll('button').forEach(b => {
-    b.classList.toggle('active', b.dataset.mode === mode);
+    // 第一步：反杀判定。quan 杀 e，squan 杀 quan。
+    // 被克制方这一手当作「被打掉作废」：其攻击失效，其后也不能再靠「防/双防」挡对方。
+    var aCountered = false, bCountered = false;
+    if (cb.id === 'quan' && ca.id === 'e') { aCountered = true; ev.push('B 的拳打掉 A 的鹅'); }
+    if (ca.id === 'quan' && cb.id === 'e') { bCountered = true; ev.push('A 的拳打掉 B 的鹅'); }
+    if (cb.id === 'squan' && ca.id === 'quan') { aCountered = true; ev.push('B 的双拳打掉 A 的拳'); }
+    if (ca.id === 'squan' && cb.id === 'quan') { bCountered = true; ev.push('A 的双拳打掉 B 的拳'); }
+
+    // 第二步：防御判定。被反杀的一方无法再阻挡。
+    function blocks(atkId, defId) {
+      if ((atkId === 'e' || atkId === 'quan') && defId === 'fang') return true;
+      if (atkId === 'squan' && defId === 'sfang') return true;
+      return false;
+    }
+    var aBlocked = false, bBlocked = false;
+    if (aAtk && !aCountered && blocks(ca.id, cb.id)) { aBlocked = true; ev.push('B 的' + cb.name + '挡下 A 的' + ca.name); }
+    if (bAtk && !bCountered && blocks(cb.id, ca.id)) { bBlocked = true; ev.push('A 的' + ca.name + '挡下 B 的' + cb.name); }
+
+    // 第三步：命中判定。攻击牌打中对方任何一张牌即判对方出局。
+    var aHits = aAtk && !aCountered && !aBlocked;
+    var bHits = bAtk && !bCountered && !bBlocked;
+    if (aHits) bOut = true;
+    if (bHits) aOut = true;
+
+    G.a.last = a.pick;
+    G.b.last = b.pick;
+
+    if (aOut && bOut) {
+      finish(null, '两边同时命中，同归于尽。', ev);
+      return;
+    }
+    if (aOut) {
+      // aOut 表示「A 出局」→ 胜者是 B
+      finish('b', 'B 的「' + cb.name + '」命中，A 出局。', ev);
+      return;
+    }
+    if (bOut) {
+      // bOut 表示「B 出局」→ 胜者是 A
+      finish('a', 'A 的「' + ca.name + '」命中，B 出局。', ev);
+      return;
+    }
+
+    G.phase = 'reveal';
+    G.verdict = (ev.length ? ev.join('；') + '。' : '这一手谁也没碰到谁。') +
+      '　A 剩 ' + a.sell + ' 卖，B 剩 ' + b.sell + ' 卖。';
+    render();
+  }
+
+  /* ---------- 回合 / 结束 ---------- */
+  function nextRound() {
+    if (G.mode === 'room' && G.room.connected) {
+      // 只有房主（A）点「下一回合」才推进，并把信号广播给 B
+      if (G.room.role !== 'a') return;
+      roomSend({ t: 'next' });
+      doNextRound();
+      return;
+    }
+    doNextRound();
+  }
+
+  function doNextRound() {
+    G.round += 1;
+    G.a.pick = null;
+    G.b.pick = null;
+    G.verdict = '';
+    G.phase = 'chooseA';
+    G.room.resolved = false;
+    render();
+  }
+
+  function finish(winner, reason, ev) {
+    G.winner = winner;
+    G.reason = reason;
+    G.phase = 'end';
+    if (ev && ev.length) G.reason += '（' + ev.join('；') + '）';
+    render();
+    showEnd();
+  }
+
+  function showEnd() {
+    var title;
+    if (!G.winner) title = '同归于尽';
+    else if (G.mode === 'ai') title = G.winner === 'a' ? '你赢了' : '电脑赢了';
+    else if (G.mode === 'room') {
+      title = '本局结束';
+    }
+    else title = nameOf(G.winner) + ' 获胜';
+
+    if (G.mode === 'room') {
+      title = G.winner ? ('对局结束 · ' + nameOf(G.winner) + ' 获胜') : '对局结束 · 同归于尽';
+    }
+
+    endPanel.innerHTML =
+      '<div class="verdict-big">' + title + '</div>' +
+      '<p class="reason">' + G.reason + '</p>' +
+      '<p class="score">第 ' + G.round + ' 回合 · A 资源 ' + G.a.sell + ' / B 资源 ' + G.b.sell + '</p>' +
+      '<div class="actions">' +
+      '<button class="primary" id="againBtn">再来一局</button>' +
+      '<button class="primary ghostbtn" id="peekBtn">看这一局</button>' +
+      '</div>';
+
+    document.getElementById('againBtn').addEventListener('click', function () {
+      endVeil.classList.remove('show');
+      if (G.mode === 'room' && G.room.connected) roomSend({ t: 'reset' });
+      newGame();
+    });
+    document.getElementById('peekBtn').addEventListener('click', function () {
+      endVeil.classList.remove('show');
+    });
+    endVeil.classList.add('show');
+  }
+
+  function newGame() {
+    G.round = 1;
+    G.a = { sell: 0, pick: null, last: null };
+    G.b = { sell: 0, pick: null, last: null };
+    G.verdict = '';
+    G.reason = '';
+    G.winner = null;
+    G.phase = 'chooseA';
+    G.room.awaitingPick = false;
+    G.room.resolved = false;
+    handoffVeil.classList.remove('show');
+    render();
+  }
+
+  /* ---------- 电脑（重写） ---------- */
+  // 旧逻辑：攒到 4 卖后 75% 概率打「世界末日」→ 几乎必赢、且无脑。
+  // 新逻辑：世界末日只在极端落后时搏一把；平时按局势出有风险、可被反制的牌，玩家能赢。
+  function aiPick() {
+    var me = G.b, foe = G.a;
+    var afford = {};
+    CARDS.forEach(function (c) { afford[c.id] = me.sell >= c.cost; });
+    function can(id) { return afford[id] === true; }
+    var myRes = me.sell, foeRes = foe.sell;
+
+    // 1) 极端落后才搏世界末日：对手已能打末日、我方也能打 → 小概率抢先；否则不赌。
+    if (can('mori') && foeRes >= 4 && myRes >= foeRes && Math.random() < 0.12) return 'mori';
+
+    // 2) 反制 / 防守（读对方上一手）——都是可以被玩家反读的，不再无脑必胜。
+    // 对手上回打鹅 → 我方有拳则反杀
+    if (foe.last === 'e' && can('quan')) return Math.random() < 0.65 ? 'quan' : pickWeighted();
+    // 对手上回打拳 → 我方有双拳反杀，或有防挡住
+    if (foe.last === 'quan') {
+      if (can('squan') && Math.random() < 0.5) return 'squan';
+      if (can('fang')) return Math.random() < 0.6 ? 'fang' : pickWeighted();
+    }
+    // 对手上回打双拳 → 双防挡
+    if (foe.last === 'squan' && can('sfang')) return Math.random() < 0.7 ? 'sfang' : pickWeighted();
+    // 对手上回打鹅 → 防也挡得住鹅
+    if (foe.last === 'e' && can('fang') && !can('quan')) return Math.random() < 0.5 ? 'fang' : pickWeighted();
+    // 对手上回打「卖」在攒钱 → 我方有鹅则主动进攻打断（不再闷头陪它攒）
+    if (foe.last === 'mai' && can('e')) return Math.random() < 0.6 ? 'e' : pickWeighted();
+
+    // 3) 只有真的 0 卖（啥攻击牌都出不起）才强制攒卖；
+    //    已有 1 卖时就出得起「鹅」，交给上面的反制 + 下面的加权，不再死板出卖。
+    if (myRes <= 0 && can('mai')) return 'mai';
+
+    // 4) 常规加权出牌
+    return pickWeighted();
+  }
+
+  function pickWeighted() {
+    var me = G.b;
+    // 动态权重：资源越多，越少「卖」、越多进攻；资源少时偏攒钱/防。
+    var wMai = Math.max(0.06, 0.30 - me.sell * 0.06);   // 0卖=0.30，1卖=0.24，2卖=0.18，4卖=0.06
+    var weight = { mai: wMai, fang: 0.20, e: 0.22, quan: 0.12, squan: 0.12, sfang: 0.08, mori: 0.06 };
+    var ids = CARDS.filter(function (c) { return me.sell >= c.cost; }).map(function (c) { return c.id; });
+    if (!ids.length) return 'mai';
+    var total = 0;
+    ids.forEach(function (id) { total += (weight[id] || 0); });
+    if (total <= 0) return ids[0];
+    var t = Math.random() * total;
+    for (var i = 0; i < ids.length; i++) {
+      t -= (weight[ids[i]] || 0);
+      if (t <= 0) return ids[i];
+    }
+    return ids[0];
+  }
+
+  /* ---------- 联机房间（WebRTC 点对点） ---------- */
+  var RTCC = window.RTCPeerConnection || window.webkitRTCPeerConnection;
+  var roomPC = null, roomDC = null, roomSdp = null, roomIsHost = false;
+  var roomRole = null; // 'a' | 'b'
+
+  function roomResetLocal() {
+    if (roomPC) { try { roomPC.close(); } catch (e) {} }
+    roomPC = null; roomDC = null; roomSdp = null; roomIsHost = false;
+    G.room = { active: false, role: null, peer: null, connected: false, code: '',
+               myId: null, seq: 0, remoteHand: null, awaitingPick: false, resolved: false };
+  }
+
+  function roomCodeFromSdp(sdp) {
+    // 将 SDP 压缩成简短房间码（base64url）。SDP 较长，这里做 URL 安全的压缩。
+    try {
+      var b = encodeURIComponent(sdp);
+      // 用 UTF-8 → 无损压缩不可用（无库），退化为 base64url
+      var bytes = [];
+      for (var i = 0; i < sdp.length; i++) { bytes.push(sdp.charCodeAt(i) & 0xff); }
+      var bin = '';
+      for (var j = 0; j < bytes.length; j++) { bin += String.fromCharCode(bytes[j]); }
+      var b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return 'R' + b64;
+    } catch (e) {
+      return 'R' + encodeURIComponent(sdp);
+    }
+  }
+
+  function sdpFromRoomCode(code) {
+    code = String(code || '').replace(/^R/, '');
+    try {
+      var b64 = code.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      var bin = atob(b64);
+      var sdp = '';
+      for (var i = 0; i < bin.length; i++) { sdp += String.fromCharCode(bin.charCodeAt(i)); }
+      return sdp || null;
+    } catch (e) {
+      try { return decodeURIComponent(code) || null; } catch (e2) { return null; }
+    }
+  }
+
+  function roomSend(obj) {
+    if (!roomDC || roomDC.readyState !== 'open') return false;
+    obj.seq = (++G.room.seq);
+    try { roomDC.send(JSON.stringify(obj)); return true; }
+    catch (e) { return false; }
+  }
+
+  // 展示一段 SDP 编码成的“房间码 / 信令码”，等待复制给对方
+  function roomRelaySdp(sdp, hint) {
+    roomSdp = sdp;
+    var code = roomCodeFromSdp(sdp);
+    // 注意：这里保存的是“我要发给对方的信令”，不要污染对方回传的信令。
+    roomCodeInput.value = code;
+    roomCodeInput.select();
+    roomStatus.textContent = hint || '把这段信令码发给对方（长按全选复制）。';
+  }
+
+  // 等待 ICE 候选收集完成，取完整 SDP（含所有候选，便于离线复制直连）
+  function roomWhenGatheringComplete(base, onDone) {
+    if (roomPC.iceGatheringState === 'complete') { onDone(); return; }
+    var done = false;
+    roomPC.onicegatheringstatechange = function () {
+      if (!done && roomPC.iceGatheringState === 'complete') {
+        done = true;
+        onDone();
+      }
+    };
+    // 兜底：3 秒后不管是否收集完都用当前 SDP
+    setTimeout(function () {
+      if (!done) { done = true; onDone(); }
+    }, 3000);
+  }
+
+  function roomCreate() {
+    roomResetLocal();
+    if (!RTCC) { roomStatus.textContent = '当前浏览器不支持 WebRTC，无法联机。'; return; }
+    roomIsHost = true;
+    G.room.active = true;
+    G.mode = 'room';
+    G.room.role = 'a';
+    roomPC = new RTCC({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    roomDC = roomPC.createDataChannel('goose', { ordered: true });
+    roomDC.onopen = function () { roomOnConnected(); };
+    roomDC.onmessage = function (ev) { roomOnMessage(ev); };
+    roomPC.onicecandidate = function () {};
+
+    roomStatus.textContent = '正在生成连接信令……';
+    roomPC.createOffer().then(function (off) {
+      return roomPC.setLocalDescription(off);
+    }).then(function () {
+      roomWhenGatheringComplete(null, function () {
+        roomRelaySdp(roomPC.localDescription.sdp,
+          '这是你的【邀请码】。把它发给朋友，对方点「加入房间」粘贴此码；之后把对方回给你的【回执码】贴回本框点「交换信令」完成连接。');
+      });
+    }).catch(function (err) {
+      roomStatus.textContent = '创建信令失败：' + err;
+    });
+    render();
+  }
+
+  function roomJoinByCode(code) {
+    if (!RTCC) { roomStatus.textContent = '当前浏览器不支持 WebRTC，无法联机。'; return; }
+    var sdp = sdpFromRoomCode(code);
+    if (!sdp) { roomStatus.textContent = '房间码无效，请核对后重试。'; return; }
+    roomResetLocal();
+    roomIsHost = false;
+    G.room.active = true;
+    G.mode = 'room';
+    G.room.role = 'b';
+    roomPC = new RTCC({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    roomPC.ondatachannel = function (e) {
+      roomDC = e.channel;
+      roomDC.onopen = function () { roomOnConnected(); };
+      roomDC.onmessage = function (ev) { roomOnMessage(ev); };
+    };
+    roomPC.onicecandidate = function () {};
+
+    roomStatus.textContent = '正在加入并生成回执码……';
+    roomPC.setRemoteDescription({ type: 'offer', sdp: sdp }).then(function () {
+      return roomPC.createAnswer();
+    }).then(function (ans) {
+      return roomPC.setLocalDescription(ans);
+    }).then(function () {
+      roomWhenGatheringComplete(null, function () {
+        roomRelaySdp(roomPC.localDescription.sdp,
+          '已生成【回执码】。把它复制回给房主；之后等待房主完成连接即可。');
+      });
+    }).catch(function (err) {
+      roomStatus.textContent = '加入失败：' + err;
+    });
+    render();
+  }
+
+  // 房主把对方回传的 answer 贴进来（本机为 offerer 时）；或加入者贴回对方 offer（兜底）
+  function roomApplyPeerSdp(code) {
+    var sdp = sdpFromRoomCode(code);
+    if (!sdp || !roomPC) { roomStatus.textContent = '对方信令无效。'; return; }
+    var desc = roomIsHost ? { type: 'answer', sdp: sdp } : { type: 'offer', sdp: sdp };
+    roomPC.setRemoteDescription(desc).then(function () {
+      roomStatus.textContent = '信令已交换，等待连接建立……';
+    }).catch(function (err) {
+      roomStatus.textContent = '信令交换失败：' + err;
+    });
+  }
+
+  // 交换对方回传的信令（房主贴回 answer，加入者贴回 offer）
+  function roomExchangePeerSdp() {
+    var code = roomCodeInput.value.trim();
+    if (!code) { roomStatus.textContent = '请先粘贴对方回传的信令码。'; return; }
+    roomApplyPeerSdp(code);
+  }
+
+  function roomOnConnected() {
+    G.room.connected = true;
+    roomStatus.textContent = '已连接！你是 ' + nameOf(G.room.role) + '。';
+    roomVeil.classList.remove('show');
+    // 同步初始状态给对方
+    roomSend({ t: 'hello', role: G.room.role, a: G.a.sell, b: G.b.sell, round: G.round });
+    render();
+  }
+
+  function roomOnMessage(ev) {
+    var msg;
+    try { msg = JSON.parse(ev.data); } catch (e) { return; }
+    if (!msg || !msg.t) return;
+    if (msg.t === 'hello') {
+      // 对方上线：本机如果是 A 就等 B 出，B 也等 A；双方角色固定 A=房主, B=加入者
+    } else if (msg.t === 'pick') {
+      // 对方出牌
+      var peerKey = G.room.role === 'a' ? 'b' : 'a';
+      G[peerKey].pick = msg.id;
+      roomTryResolve();
+      render();
+    } else if (msg.t === 'state') {
+      // 结果同步：对手已完成结算，本机按相同数据收敛，保证两边一致
+      if (msg.round > G.round || (msg.round === G.round && msg.phase !== 'chooseA')) {
+        if (msg.aPick != null) G.a.pick = msg.aPick;
+        if (msg.bPick != null) G.b.pick = msg.bPick;
+        G.a.sell = msg.a; G.b.sell = msg.b; G.round = msg.round;
+        if (msg.phase === 'end') {
+          G.winner = msg.winner;
+          G.reason = msg.reason || (msg.winner ? nameOf(msg.winner) + ' 获胜' : '同归于尽');
+          G.phase = 'end';
+          G.verdict = G.reason;
+          render();
+          showEnd();
+        } else {
+          G.phase = 'reveal';
+          G.verdict = '双方出牌完毕，请查看结果。';
+          render();
+        }
+      }
+    } else if (msg.t === 'next') {
+      doNextRound();
+    } else if (msg.t === 'reset') {
+      newGame();
+    }
+  }
+
+  function roomTryResolve() {
+    if (!G.room.connected) return;
+    if (G.a.pick && G.b.pick && !G.room.resolved) {
+      G.room.resolved = true;
+      resolve();
+      roomSend({ t: 'state', a: G.a.sell, b: G.b.sell, round: G.round,
+                 aPick: G.a.pick, bPick: G.b.pick, phase: G.phase,
+                 winner: G.winner, reason: G.reason });
+    }
+  }
+
+  /* ---------- 绑定 ---------- */
+  handEl.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-id]') : null;
+    if (!el) return;
+    onPick(el.getAttribute('data-id'));
   });
 
-  // 计分板
-  const sb = document.getElementById('scoreboard');
-  sb.innerHTML = ['A','B'].map(side => {
-    const p = players[side];
-    let cls = 'side';
-    if (side === turn && !gameOver) cls += ' me';
-    if (p.lost) cls += ' lost';
-    if (gameOver && winner === side) cls += ' won';
-    const label = (mode === 'ai' && side === 'B') ? 'AI' : '玩家 ' + side;
-    const last = p.lastCard ? CARDS[p.lastCard].name : '—';
-    return `<div class="${cls}">
-      <div class="name">${label}</div>
-      <div class="res">卖 <b>${p.res}</b></div>
-      <div class="res" style="font-size:12px;color:var(--muted)">本回合：${last}</div>
-    </div>`;
-  }).join('');
+  document.getElementById('handoffBtn').addEventListener('click', function () {
+    handoffVeil.classList.remove('show');
+    G.phase = 'chooseB';
+    render();
+  });
 
-  // 状态
-  const st = document.getElementById('status');
-  const tb = document.getElementById('tablePanel');
-  const rb = document.getElementById('resultBox');
-
-  if (gameOver) {
-    st.textContent = '';
-    let msg, cls;
-    if (winner === 'draw') { msg = '同归于尽，平局'; cls = 'draw'; }
-    else {
-      const wn = (mode === 'ai' && winner === 'B') ? 'AI' : '玩家 ' + winner;
-      msg = wn + ' 获胜！'; cls = (winner === 'A') ? 'win' : (mode==='ai' ? 'lose' : 'win');
-      if (mode === '2p') cls = 'win';
+  document.getElementById('modeSeg').addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('[data-mode]') : null;
+    if (!btn) return;
+    var mode = btn.getAttribute('data-mode');
+    if (mode === 'room') {
+      // 打开联机房间面板
+      Array.prototype.forEach.call(this.querySelectorAll('button'), function (b) {
+        b.classList.toggle('on', b.getAttribute('data-mode') === mode);
+      });
+      G.mode = 'room';
+      roomVeil.classList.add('show');
+      roomSub.textContent = '开一个房间，把房间码发给朋友，或输入对方房间码加入。';
+      roomStatus.textContent = '';
+      render();
+      return;
     }
-    rb.innerHTML = `<div class="result ${cls}">${msg}</div>`;
-    tb.innerHTML = `<div style="text-align:center;color:var(--muted);padding:20px">${result ? result.note || '' : ''}</div>
-      <button class="btn" onclick="newGame()">再来一局</button>`;
-    return;
+    if (mode === G.mode && G.round === 1 && G.phase === 'chooseA' && !G.room.active) return;
+    G.mode = mode;
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-mode') === mode);
+    });
+    roomResetLocal();
+    endVeil.classList.remove('show');
+    newGame();
+    render();
+  });
+
+  document.getElementById('roomCreateBtn').addEventListener('click', function () {
+    roomCreate();
+  });
+
+  document.getElementById('roomJoinBtn').addEventListener('click', function () {
+    var code = roomCodeInput.value.trim();
+    if (!code) { roomStatus.textContent = '请先粘贴房主发给你的邀请码。'; return; }
+    roomJoinByCode(code);
+  });
+
+  document.getElementById('roomExchangeBtn').addEventListener('click', function () {
+    roomExchangePeerSdp();
+  });
+
+  document.getElementById('roomCopyBtn').addEventListener('click', function () {
+    var code = roomCodeInput.value.trim();
+    if (!code) { roomStatus.textContent = '还没有可复制的信令码。'; return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function () {
+        roomStatus.textContent = '信令码已复制。';
+      }).catch(function () {
+        roomCodeInput.select();
+        roomStatus.textContent = '复制失败，请长按全选复制。';
+      });
+    } else {
+      roomCodeInput.select();
+      roomStatus.textContent = '请长按全选复制。';
+    }
+  });
+
+  document.getElementById('roomClose').addEventListener('click', function () {
+    roomVeil.classList.remove('show');
+  });
+
+  document.getElementById('rulesBtn').addEventListener('click', function () {
+    rulesVeil.classList.add('show');
+  });
+  document.getElementById('rulesClose').addEventListener('click', function () {
+    rulesVeil.classList.remove('show');
+  });
+  rulesVeil.addEventListener('click', function (e) {
+    if (e.target === rulesVeil) rulesVeil.classList.remove('show');
+  });
+
+  render();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
   }
 
-  rb.innerHTML = '';
-
-  // 暗牌方出牌
-  if (pending) {
-    st.innerHTML = 'A 已扣牌。请把设备交给 B，确认 A 看不到屏幕。';
-    tb.innerHTML = `
-      <h2>B 出牌</h2>
-      <div class="cards">${cardButtons('B')}</div>
-      <button class="btn secondary" onclick="toggleRules()" style="margin-top:10px">看规则</button>`;
-    return;
-  }
-
-  const acting = turn;
-  const label = (mode === 'ai' && acting === 'B') ? 'AI（自动）' : '玩家 ' + acting;
-  st.innerHTML = `${label} 出牌 · 卖不够的牌会变灰`;
-
-  if (mode === 'ai' && acting === 'B') {
-    tb.innerHTML = `<h2>AI 出牌中…</h2><div style="color:var(--muted);text-align:center;padding:20px">请稍候</div>`;
-    // 让出渲染线程，稍后 AI 决策
-    setTimeout(() => {
-      const c = aiChoose();
-      if (pending) { commit(pending, c); }
-    }, 500);
-    return;
-  }
-
-  tb.innerHTML = `
-    <h2>${label} 出牌</h2>
-    <div class="cards">${cardButtons(acting)}</div>
-    <div class="tapzone">选择一张牌后自动确认</div>`;
-}
-
-function cardButtons(side) {
-  const p = players[side];
-  return CARD_ORDER.map(id => {
-    const c = CARDS[id];
-    const can = c.cost <= p.res;
-    return `<div class="card ${can ? '' : 'disabled'}"
-        data-card="${id}"
-        onclick="pick('${id}')">
-      <span class="cardname">${c.name}</span>
-      <span class="cardcost">${c.cost} 卖</span>
-      <span class="carddesc">${cardShort(c.id)}</span>
-    </div>`;
-  }).join('');
-}
-
-function cardShort(id) {
-  const s = { sell:'+1', defend:'挡拳/鹅', goose:'攻卖', punch:'攻卖·杀鹅', dpunch:'攻卖·杀拳', ddefend:'挡双拳', doom:'必胜' };
-  return s[id];
-}
-
-/* ================= 交互 ================= */
-function pick(id) {
-  if (gameOver) return;
-  const side = turn;
-  const c = CARDS[id];
-  if (c.cost > players[side].res) return;   // 买不起
-
-  if (mode === '2p') {
-    if (side === 'A') { pending = id; turn = 'B'; render(); }
-    else { commit(pending, id); }
-  } else { // AI 模式
-    if (side === 'A') { pending = id; turn = 'B'; render(); }
-    else { /* 不应发生：AI 回合由定时器处理 */ }
-  }
-}
-
-function setMode(m) {
-  mode = m;
-  newGame();
-}
-
-function toggleRules() {
-  document.getElementById('rulesModal').classList.toggle('open');
-}
-
-/* ================= 启动 ================= */
-document.getElementById('modeBar').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (b) setMode(b.dataset.mode);
-});
-document.getElementById('rulesBtn').addEventListener('click', toggleRules);
-document.getElementById('rulesClose').addEventListener('click', toggleRules);
-document.getElementById('restartBtn').addEventListener('click', newGame);
-document.getElementById('rulesModal').addEventListener('click', e => { if (e.target === e.currentTarget) toggleRules(); });
-
-newGame();
-
-/* ================= PWA ================= */
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
+})();
 </script>
 </body>
 </html>
