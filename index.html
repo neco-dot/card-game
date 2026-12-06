@@ -289,6 +289,14 @@ body::before{
   font-weight:500;
 }
 .primary.ghostbtn:active{transform:none}
+/* 浅色面板内的次要按钮：改成红底白字主按钮样式，更显眼 */
+.panel .primary.ghostbtn{
+  background:linear-gradient(180deg,#c04a38,#9c3225);color:#fbebd2;border:0;
+  font-weight:700;
+  box-shadow:0 2px 0 #6f2317;
+}
+.panel .primary.ghostbtn:hover{background:linear-gradient(180deg,#cf5a44,#a83829)}
+.panel .primary.ghostbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #6f2317}
 
 /* ===== 覆盖层 ===== */
 .veil{
@@ -471,7 +479,7 @@ body::before{
     </div>
     <div class="note2" id="roomNote">
       联机步骤（点对点 WebRTC 直连，无需服务器）：<br>
-      ① 房主点「创建房间」拿到【邀请码】，点「复制口令」或「分享口令」发给朋友（别手动抄，会抄错/抄漏）；<br>
+      ① 房主点「创建房间」拿到【邀请码】，点「复制口令」或「复制并发送」发给朋友（别手动抄，会抄错/抄漏）；<br>
       ② 朋友点「加入房间」把邀请码完整贴入，得到【回执码】，同样复制/分享回给房主；<br>
       ③ 房主把回执码完整贴入输入框，点「交换信令」，双方即自动连接。<br>
       提示：口令较长，务必用「复制/分享」整段发送，不要手动抄写；浏览器需支持 WebRTC；同一局域网或可直连的网络成功率更高。
