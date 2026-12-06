@@ -467,7 +467,7 @@ body::before{
       <button class="primary" id="roomJoinBtn">加入房间（我是 B）</button>
       <button class="primary" id="roomExchangeBtn">交换信令</button>
       <button class="primary ghostbtn" id="roomCopyBtn">复制口令</button>
-      <button class="primary ghostbtn" id="roomShareBtn">分享口令</button>
+      <button class="primary ghostbtn" id="roomShareBtn">复制并发送</button>
     </div>
     <div class="note2" id="roomNote">
       联机步骤（点对点 WebRTC 直连，无需服务器）：<br>
@@ -496,7 +496,7 @@ body::before{
       <div class="rule-item"><b>防</b><span class="c">0 卖</span><span>挡下这一手的「拳」和「鹅」，挡不住双拳。</span></div>
       <div class="rule-item"><b>鹅</b><span class="c">1 卖</span><span>攻击对方的「卖」。</span></div>
       <div class="rule-item"><b>拳</b><span class="c">2 卖</span><span>攻击对方的「卖」，并打掉对方这一手打出的「鹅」。</span></div>
-      <div class="rule-item"><b>双拳</b><span class="c">2 卖</span><span>攻击对方的「卖」，并打掉对方这一手打出的「拳」和「鹅」。</span></div>
+      <div class="rule-item"><b>双拳</b><span class="c">3 卖</span><span>攻击对方的「卖」，并打掉对方这一手打出的「拳」和「鹅」。</span></div>
       <div class="rule-item"><b>双防</b><span class="c">2 卖</span><span>挡下「双拳」「拳」和「鹅」，上位防御。</span></div>
       <div class="rule-item"><b>世界末日</b><span class="c">4 卖</span><span>当场获胜，没有任何牌能挡。</span></div>
     </div>
@@ -533,7 +533,7 @@ body::before{
     { id: 'fang',  name: '防',       cost: 0, tag: '挡 拳 / 鹅',  desc: '挡不住双拳' },
     { id: 'e',     name: '鹅',       cost: 1, tag: '打中即出局', desc: '攻击对方的卖' },
     { id: 'quan',  name: '拳',       cost: 2, tag: '打中即出局', desc: '打中鹅也算赢' },
-    { id: 'squan', name: '双拳',     cost: 2, tag: '打中即出局', desc: '打中拳和鹅也算赢' },
+    { id: 'squan', name: '双拳',     cost: 3, tag: '打中即出局', desc: '打中拳和鹅也算赢' },
     { id: 'sfang', name: '双防',     cost: 2, tag: '挡 双拳/拳/鹅', desc: '上位防御' },
     { id: 'mori',  name: '世界末日', cost: 4, tag: '当场获胜',   desc: '没牌能挡' }
   ];
@@ -1361,25 +1361,34 @@ body::before{
 
   var roomShareBtn = document.getElementById('roomShareBtn');
 
-  // 一键分享：用系统原生的 navigator.share；不支持则隐藏分享按钮
+  // 分享＝复制到剪贴板（navigator.share 在非 HTTPS/file 环境会白屏，弃用）
   if (roomShareBtn) {
-    if (navigator.share) {
-      roomShareBtn.style.display = '';
-      roomShareBtn.addEventListener('click', function () {
-        var code = roomCodeInput.value.trim();
-        if (!code) { roomStatus.textContent = '还没有可分享的口令码，请先创建或加入房间。'; return; }
-        var text = '来一起玩「卖鹅拳」联机对战！我的口令码是：' + code +
-          '（发给对方后，对方在「联机房间」里点「加入房间」粘贴此码即可。）';
-        navigator.share({ text: text }).then(function () {
-          roomStatus.textContent = '已唤起系统分享面板。';
-        }).catch(function (err) {
-          if (err && err.name === 'AbortError') { roomStatus.textContent = '已取消分享。'; }
-          else { roomStatus.textContent = '分享失败，请改用「复制口令」手动发送。'; }
+    roomShareBtn.style.display = '';
+    roomShareBtn.addEventListener('click', function () {
+      var code = roomCodeInput.value.trim();
+      if (!code) { roomStatus.textContent = '还没有可复制的口令码，请先创建或加入房间。'; return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(function () {
+          roomStatus.textContent = '口令码已复制，请去微信 / 短信粘贴发送给对方。';
+        }).catch(function () {
+          shareFallbackCopy(code);
         });
-      });
-    } else {
-      roomShareBtn.style.display = 'none';
-    }
+      } else {
+        shareFallbackCopy(code);
+      }
+    });
+  }
+
+  function shareFallbackCopy(code) {
+    roomCodeInput.value = code;
+    roomCodeInput.focus();
+    roomCodeInput.select();
+    try { roomCodeInput.setSelectionRange(0, roomCodeInput.value.length); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    roomStatus.textContent = ok
+      ? '口令码已复制，请去微信 / 短信粘贴发送给对方。'
+      : '复制失败，请长按输入框手动全选后去微信粘贴。';
   }
 
   document.getElementById('roomClose').addEventListener('click', function () {
